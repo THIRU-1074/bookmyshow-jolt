@@ -270,7 +270,14 @@ class AdminRoutesTest {
                 .expect(422)
                 .jsonHas("errors.timeZone");
         post("/api/admin/cinemas")
-                .json(Map.of("cityId", "bengaluru", "name", "whitefield galaxy", "address", "-"))
+                .json(
+                        Map.of(
+                                "cityId",
+                                "bengaluru",
+                                "name",
+                                "pvr phoenix marketcity",
+                                "address",
+                                "-"))
                 .expect(409)
                 .jsonEquals("detail", "Cinema name is taken in this city");
         post("/api/admin/cinemas")
@@ -344,7 +351,7 @@ class AdminRoutesTest {
                                 "startsAt",
                                 firstShowStart,
                                 "language",
-                                "en",
+                                "hi",
                                 "format",
                                 "2D",
                                 "prices",

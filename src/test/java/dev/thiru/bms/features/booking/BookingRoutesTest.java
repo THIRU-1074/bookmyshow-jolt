@@ -326,7 +326,7 @@ class BookingRoutesTest {
                         .jsonEquals("status", "HELD")
                         .jsonEquals("amount", 36000)
                         .jsonEquals("show.id", show)
-                        .jsonEquals("show.cinemaName", "Koramangala Cineplex")
+                        .jsonEquals("show.cinemaName", "PVR Forum Mall")
                         .jsonEquals("show.screenName", "Audi 1")
                         .jsonEquals("seats.0.id", "A2")
                         .jsonEquals("seats.0.category", "CLASSIC")

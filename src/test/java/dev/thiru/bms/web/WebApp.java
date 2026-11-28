@@ -14,7 +14,7 @@ import java.util.function.BooleanSupplier;
  */
 final class WebApp {
 
-    /** Whitefield Galaxy: screens 4 (SMALL) and 5 (LARGE). */
+    /** PVR Phoenix Marketcity: screens 4 (SMALL) and 5 (LARGE). */
     static final long CINEMA_ID = 2;
 
     /** Screen 2 of cinema 2, LARGE: rows A to J of 20, A1 and J20 blocked. */

@@ -136,7 +136,7 @@ class SeedTest {
         assertEquals(
                 0,
                 count(
-                        "SELECT count(*) FROM movie_language WHERE language NOT IN ('en','hi','ta','te','kn')"));
+                        "SELECT count(*) FROM movie_language WHERE language NOT IN ('en','hi','ta','te','kn','ml')"));
         assertEquals(
                 0,
                 count(

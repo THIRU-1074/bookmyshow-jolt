@@ -68,29 +68,29 @@ class CatalogRoutesTest {
                 .get("/api/movies?page=1&size=5")
                 .expect(200)
                 .header("Cache-Control", PUBLIC)
-                .jsonEquals("items.0.id", 12)
-                .jsonEquals("items.0.title", "The Wedding Ledger")
+                .jsonEquals("items.0.id", 11)
+                .jsonEquals("items.0.title", "Bhogi")
                 .jsonEquals("items.0.certificate", "UA")
                 .jsonEquals("items.0.releaseDate", "2026-11-27")
-                .jsonEquals("items.0.languages.0", "hi")
-                .jsonEquals("items.0.posterUrl", "/img/posters/the-wedding-ledger.jpg")
+                .jsonEquals("items.0.languages.0", "te")
+                .jsonEquals("items.0.posterUrl", "/img/posters/bhogi.jpg")
                 .jsonEquals("page", 1)
                 .jsonEquals("size", 5)
                 .jsonEquals("total", 12)
                 .jsonEquals("totalPages", 3);
-        kit.http().get("/api/movies?sort=title").expect(200).jsonEquals("items.0.id", 5);
-        kit.http().get("/api/movies?sort=TITLE").expect(200).jsonEquals("items.0.id", 5);
-        kit.http().get("/api/movies?sort=release").expect(200).jsonEquals("items.0.id", 12);
-        kit.http().get("/api/movies?genre=Horror,Animation").expect(200).jsonEquals("total", 3);
+        kit.http().get("/api/movies?sort=title").expect(200).jsonEquals("items.0.id", 9);
+        kit.http().get("/api/movies?sort=TITLE").expect(200).jsonEquals("items.0.id", 9);
+        kit.http().get("/api/movies?sort=release").expect(200).jsonEquals("items.0.id", 11);
+        kit.http().get("/api/movies?genre=Romance,Comedy").expect(200).jsonEquals("total", 5);
         kit.http()
                 .get("/api/movies?genre=Comedy&genre=Drama&language=ta")
                 .expect(200)
-                .jsonEquals("total", 1);
-        kit.http().get("/api/movies?genre=Comedy&language=ta").expect(200).jsonEquals("total", 0);
-        kit.http().get("/api/movies?genre=Romance&language=ta").expect(200).jsonEquals("total", 1);
-        kit.http().get("/api/movies?certificate=a").expect(200).jsonEquals("items.0.id", 8);
+                .jsonEquals("total", 2);
+        kit.http().get("/api/movies?genre=Comedy&language=ta").expect(200).jsonEquals("total", 1);
+        kit.http().get("/api/movies?genre=Romance&language=ta").expect(200).jsonEquals("total", 0);
+        kit.http().get("/api/movies?certificate=u").expect(200).jsonEquals("items.0.id", 12);
         kit.http().get("/api/movies?format=3d").expect(200).jsonEquals("total", 2);
-        kit.http().get("/api/movies?q=kaveri").expect(200).jsonEquals("items.0.id", 2);
+        kit.http().get("/api/movies?q=operation").expect(200).jsonEquals("items.0.id", 8);
         kit.http()
                 .get("/api/movies?city=bengaluru&date=" + kit.seedDate().plusDays(14))
                 .expect(200)
@@ -145,10 +145,10 @@ class CatalogRoutesTest {
                         .get("/api/movies/2")
                         .expect(200)
                         .header("Cache-Control", PUBLIC)
-                        .jsonEquals("title", "Kaveri Nights")
-                        .jsonEquals("genres.1", "Romance")
-                        .jsonEquals("durationMinutes", 126);
-        assertTrue(((String) res.jsonField("description")).startsWith("Two ferry"));
+                        .jsonEquals("title", "Bail")
+                        .jsonEquals("genres.0", "Action")
+                        .jsonEquals("durationMinutes", 128);
+        assertTrue(((String) res.jsonField("description")).startsWith("Directed by Pavan Wadeyar"));
         kit.http().get("/api/movies/2").header("If-None-Match", res.header("ETag")).expect(304);
         kit.http()
                 .get("/api/movies/999")
@@ -173,7 +173,7 @@ class CatalogRoutesTest {
                         .header("Cache-Control", PUBLIC)
                         .jsonEquals("date", kit.seedDate().toString())
                         .jsonEquals("cinemas.0.id", 1)
-                        .jsonEquals("cinemas.0.name", "Koramangala Cineplex")
+                        .jsonEquals("cinemas.0.name", "PVR Forum Mall")
                         .jsonEquals("cinemas.0.shows.0.id", 1)
                         .jsonEquals("cinemas.0.shows.0.format", "3D")
                         .jsonEquals("cinemas.0.shows.0.minPrice", 23000)
@@ -208,7 +208,7 @@ class CatalogRoutesTest {
                 .header("Cache-Control", PUBLIC)
                 .jsonEquals("items.0.id", 1)
                 .jsonEquals("items.0.cityId", "bengaluru")
-                .jsonEquals("items.0.address", "80 Feet Road, Koramangala, Bengaluru")
+                .jsonEquals("items.0.address", "Hosur Road, Koramangala, Bengaluru")
                 .jsonEquals("total", 2);
         kit.http()
                 .get("/api/cinemas?page=2&size=4")
@@ -220,7 +220,7 @@ class CatalogRoutesTest {
                 .get("/api/cinemas/1")
                 .expect(200)
                 .header("Cache-Control", PUBLIC)
-                .jsonEquals("name", "Koramangala Cineplex")
+                .jsonEquals("name", "PVR Forum Mall")
                 .jsonEquals("screens.0.name", "Audi 1")
                 .jsonEquals("screens.0.capacity", 198)
                 .jsonEquals("screens.2.name", "IMAX");
@@ -235,10 +235,10 @@ class CatalogRoutesTest {
                 .header("Cache-Control", PUBLIC)
                 .jsonEquals("id", 1)
                 .jsonEquals("movie.id", 4)
-                .jsonEquals("movie.title", "Paper Lanterns")
-                .jsonEquals("movie.certificate", "U")
-                .jsonEquals("movie.durationMinutes", 98)
-                .jsonEquals("cinema.name", "Koramangala Cineplex")
+                .jsonEquals("movie.title", "Ranabaali")
+                .jsonEquals("movie.certificate", "UA")
+                .jsonEquals("movie.durationMinutes", 142)
+                .jsonEquals("cinema.name", "PVR Forum Mall")
                 .jsonEquals("screen.name", "Audi 1")
                 .jsonEquals("format", "3D")
                 .jsonEquals("status", "SCHEDULED")
@@ -301,7 +301,7 @@ class CatalogRoutesTest {
         assertTrue(times.startsWith("{\"date\":\"" + kit.seedDate() + "\",\"cinemas\":"), times);
         assertTrue(
                 times.contains(
-                        "{\"id\":1,\"name\":\"Koramangala Cineplex\",\"address\":\"80 Feet Road,"
+                        "{\"id\":1,\"name\":\"PVR Forum Mall\",\"address\":\"Hosur Road,"
                                 + " Koramangala, Bengaluru\",\"shows\":[{\"id\":1,\"startsAt\":"),
                 times);
         assertTrue(
