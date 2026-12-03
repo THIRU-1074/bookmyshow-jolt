@@ -536,6 +536,18 @@ class ApiSchemaTest {
         call(200, "GET", "/api/admin/reports/shows?city=bengaluru&size=5", admin, null);
         call(200, "GET", "/api/admin/reports/shows/" + adminShow, admin, null);
         call(200, "POST", "/api/admin/shows/" + adminShow + "/cancel", admin, null, key());
+        String exportId =
+                (String)
+                        call(202, "POST", "/api/admin/reports/export", admin, null).obj().get("id");
+        call(200, "GET", "/api/admin/reports/export/" + exportId + "?wait=5", admin, null);
+        call(
+                200,
+                "GET",
+                "/api/admin/reports/export/" + exportId + "/events",
+                admin,
+                null,
+                Map.of("Accept", "text/event-stream"));
+        call(200, "DELETE", "/api/admin/reports/export/" + exportId, admin, null);
 
         // Users, roles and owner links.
         register("owner@bms.test");

@@ -18,6 +18,8 @@ import dev.thiru.bms.web.Principal;
 import dev.thiru.bms.web.Query;
 import in.jolt.Middleware;
 import in.jolt.Page;
+import in.jolt.PlanApply;
+import in.jolt.PlanContext;
 import in.jolt.Request;
 import in.jolt.Response;
 import in.jolt.RouteModule;
@@ -86,49 +88,62 @@ public final class BookingRoutes implements RouteModule {
 
     @Override
     public void register(Router r) {
-        r.post("/api/holds", holdLimit, idempotent, this::hold);
+        r.post("/api/holds", holdLimit, idempotent, this::hold).returns(Hold.class);
         r.delete(
                 "/api/holds/:id",
                 (req, res) -> {
                     holds.release(Principal.of(req).userId(), req.param("id"));
                     res.status(204);
                 });
-        r.post("/api/bookings", idempotent, this::book);
+        r.post("/api/bookings", idempotent, this::book)
+                .returns(dev.thiru.bms.api.generated.Booking.class);
         r.get("/api/bookings", this::list);
         r.get(
-                "/api/bookings/:id",
-                (req, res) -> {
-                    Principal who = Principal.of(req);
-                    res.noStore()
-                            .json(
-                                    BookingDtos.booking(
-                                            queries.get(
-                                                    who.userId(), who.isAdmin(), req.param("id"))));
-                });
+                        "/api/bookings/:id",
+                        (req, res) -> {
+                            Principal who = Principal.of(req);
+                            res.noStore()
+                                    .json(
+                                            BookingDtos.booking(
+                                                    queries.get(
+                                                            who.userId(),
+                                                            who.isAdmin(),
+                                                            req.param("id"))));
+                        })
+                .returns(dev.thiru.bms.api.generated.Booking.class);
         r.post(
-                "/api/bookings/:id/checkout",
-                idempotent,
-                (req, res) -> {
-                    Checkout.Result c =
-                            checkout.execute(Principal.of(req).userId(), req.param("id"));
-                    res.status(201)
-                            .noStore()
-                            .json(
-                                    new dev.thiru.bms.api.generated.Checkout(
-                                            c.paymentId(),
-                                            c.checkoutUrl(),
-                                            c.amount(),
-                                            c.currency(),
-                                            c.expiresAt()));
-                });
+                        "/api/bookings/:id/checkout",
+                        idempotent,
+                        (req, res) -> {
+                            Checkout.Result c =
+                                    checkout.execute(Principal.of(req).userId(), req.param("id"));
+                            res.status(201)
+                                    .noStore()
+                                    .json(
+                                            new dev.thiru.bms.api.generated.Checkout(
+                                                    c.paymentId(),
+                                                    c.checkoutUrl(),
+                                                    c.amount(),
+                                                    c.currency(),
+                                                    c.expiresAt()));
+                        })
+                .returns(dev.thiru.bms.api.generated.Checkout.class);
         r.post(
-                "/api/bookings/:id/cancel",
-                idempotent,
-                (req, res) -> {
-                    long userId = Principal.of(req).userId();
-                    Booking done = cancel.execute(userId, req.param("id"));
-                    res.noStore().json(BookingDtos.booking(queries.get(userId, false, done.id())));
-                });
+                        "/api/bookings/:id/cancel",
+                        idempotent,
+                        (req, res) -> {
+                            long userId = Principal.of(req).userId();
+                            String id = req.param("id");
+                            PlanContext plan = PlanApply.of(req);
+                            BookingQueries.BookingView view =
+                                    plan.isDryRun()
+                                            ? cancel.preview(userId, id, plan)
+                                            : queries.get(
+                                                    userId, false, cancel.execute(userId, id).id());
+                            res.noStore().json(BookingDtos.booking(view));
+                        })
+                .returns(dev.thiru.bms.api.generated.Booking.class)
+                .previewable();
         r.get("/api/bookings/:id/ticket", this::ticket);
     }
 

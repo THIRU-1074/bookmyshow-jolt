@@ -3,6 +3,7 @@ package dev.thiru.bms.web;
 import in.jolt.Idempotency;
 import in.jolt.IdempotencyStore;
 import in.jolt.Middleware;
+import in.jolt.PlanApply;
 import in.jolt.Response;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -27,6 +28,10 @@ final class Idempotent {
     static Middleware required(IdempotencyStore store) {
         Idempotency keys = Idempotency.keys().store(store).required();
         return (req, res, next) -> {
+            if (PlanApply.of(req).isDryRun()) {
+                next.run();
+                return;
+            }
             boolean[] ran = {false};
             keys.handle(
                     req,

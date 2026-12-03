@@ -114,7 +114,7 @@ class RbacTest {
     void anAudienceMemberGets403OnEveryOwnerAndAdminRoute() {
         String audience = kit.audience("ada@example.com");
         assertEquals(
-                22 + 7,
+                26 + 7,
                 refuses(
                         audience,
                         Set.of(Permissions.Access.ADMIN, Permissions.Access.THEATRE_OWNER)));
@@ -123,7 +123,7 @@ class RbacTest {
     @Test
     void aTheatreOwnerGets403OnEveryAdminRoute() {
         String owner = kit.owner("owner@example.com", WebApp.CINEMA_ID);
-        assertEquals(22, refuses(owner, Set.of(Permissions.Access.ADMIN)));
+        assertEquals(26, refuses(owner, Set.of(Permissions.Access.ADMIN)));
     }
 
     @Test

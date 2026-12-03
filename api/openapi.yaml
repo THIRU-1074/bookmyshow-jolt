@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: BookMyShow on Jolt
-  version: 1.0.0
+  version: 1.1.0
   description: |
     The one schema for the HTTP API (SPEC section 7, access rules in docs/RBAC.md). It describes the
     JSON the server sends today, field for field; `ApiSchemaTest` boots the app and checks real
@@ -699,6 +699,72 @@ paths:
         - { $ref: '#/components/parameters/Id' }
       responses:
         '200': { $ref: '#/components/responses/ShowReportDetail' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/admin/reports/export:
+    post:
+      tags: [admin]
+      operationId: adminStartReportExport
+      x-bms-access: ADMIN
+      security: [{ bearer: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+        - { name: wait, in: query, schema: { type: integer, format: int32, minimum: 0, maximum: 30 } }
+      responses:
+        '202':
+          description: Report export accepted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActionAccepted' }
+        '200':
+          description: Report export finished before wait elapsed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActionStatus' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/admin/reports/export/{id}:
+    get:
+      tags: [admin]
+      operationId: adminGetReportExport
+      x-bms-access: ADMIN
+      security: [{ bearer: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Uuid' }
+        - { name: wait, in: query, schema: { type: integer, format: int32, minimum: 0, maximum: 30 } }
+      responses:
+        '200':
+          description: Report export status and result.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActionStatus' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [admin]
+      operationId: adminCancelReportExport
+      x-bms-access: ADMIN
+      security: [{ bearer: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Uuid' }
+      responses:
+        '200':
+          description: Report export cancelled or already terminal.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActionCancelled' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/admin/reports/export/{id}/events:
+    get:
+      tags: [admin]
+      operationId: adminStreamReportExportEvents
+      x-bms-access: ADMIN
+      security: [{ bearer: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Uuid' }
+      responses:
+        '200':
+          description: Server-sent progress and terminal events.
+          content:
+            text/event-stream:
+              schema: { type: string }
         default: { $ref: '#/components/responses/Problem' }
   /api/admin/stats:
     get:
@@ -1633,6 +1699,34 @@ components:
         name: { type: string }
         address: { type: string }
         screens: { type: array, items: { $ref: '#/components/schemas/Screen' } }
+    ActionAccepted:
+      type: object
+      additionalProperties: false
+      required: [id, status, href, eventsHref]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [running, done, failed, cancelled] }
+        href: { type: string }
+        eventsHref: { type: string }
+    ActionStatus:
+      type: object
+      additionalProperties: false
+      required: [id, status, percent, steps]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [running, done, failed, cancelled] }
+        percent: { type: integer, format: int32 }
+        stage: { type: string, nullable: true }
+        steps: { type: array, items: { type: string } }
+        result: { type: object, nullable: true }
+        error: { type: string, nullable: true }
+    ActionCancelled:
+      type: object
+      additionalProperties: false
+      required: [id, status]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [running, done, failed, cancelled] }
 
     # ---------------- ops
     Health:

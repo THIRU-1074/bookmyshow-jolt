@@ -25,7 +25,7 @@ class BookingQueriesTest {
     void strangersGetNotFoundButAdminsAndOwnersGetTheBooking() {
         BookingQueries.BookingView mine = w.queries.get(ada, false, confirmed.id());
         assertEquals(show, mine.show().id());
-        assertEquals("Koramangala Cineplex", mine.show().cinemaName());
+        assertEquals("PVR Forum Mall", mine.show().cinemaName());
         assertEquals("Audi 1", mine.show().screenName());
         assertEquals(w.seedDate.plusDays(3), mine.show().localDate());
         assertEquals(LocalTime.of(10, 0), mine.show().localTime());

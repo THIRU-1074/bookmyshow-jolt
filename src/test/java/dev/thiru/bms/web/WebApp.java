@@ -2,6 +2,7 @@ package dev.thiru.bms.web;
 
 import dev.thiru.bms.ports.Db;
 import dev.thiru.bms.testing.SliceKit;
+import in.jolt.db.DbActionStore;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -14,7 +15,7 @@ import java.util.function.BooleanSupplier;
  */
 final class WebApp {
 
-    /** Whitefield Galaxy: screens 4 (SMALL) and 5 (LARGE). */
+    /** PVR Phoenix Marketcity: screens 4 (SMALL) and 5 (LARGE). */
     static final long CINEMA_ID = 2;
 
     /** Screen 2 of cinema 2, LARGE: rows A to J of 20, A1 and J20 blocked. */
@@ -55,7 +56,8 @@ final class WebApp {
                 k.events(),
                 k.callbacks(),
                 k.live(),
-                dbUp);
+                dbUp,
+                DbActionStore.open(k.testDb().joltDb()));
     }
 
     /** The first show on {@link #SCREEN_ID} one day after the seed date. */

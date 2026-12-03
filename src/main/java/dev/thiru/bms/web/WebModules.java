@@ -17,6 +17,7 @@ import dev.thiru.bms.ports.PasswordHasher;
 import dev.thiru.bms.ports.PaymentGateway;
 import dev.thiru.bms.ports.RefreshTokenStore;
 import dev.thiru.bms.ports.SeatEvents;
+import in.jolt.ActionStore;
 import in.jolt.App;
 import in.jolt.IdempotencyStore;
 import in.jolt.JsonMapper;
@@ -72,7 +73,38 @@ public final class WebModules {
             SeatEvents publisher,
             GatewayCallback mockSender,
             LiveSeats live,
-            BooleanSupplier dbUp) {}
+            BooleanSupplier dbUp,
+            ActionStore actionStore) {
+
+        public Ports(
+                Db db,
+                Clock clock,
+                BookingPolicy policy,
+                Ids ids,
+                PasswordHasher hasher,
+                RefreshTokenStore refreshTokens,
+                IdempotencyStore idempotency,
+                PaymentGateway gateway,
+                SeatEvents publisher,
+                GatewayCallback mockSender,
+                LiveSeats live,
+                BooleanSupplier dbUp) {
+            this(
+                    db,
+                    clock,
+                    policy,
+                    ids,
+                    hasher,
+                    refreshTokens,
+                    idempotency,
+                    gateway,
+                    publisher,
+                    mockSender,
+                    live,
+                    dbUp,
+                    ActionStore.inMemory());
+        }
+    }
 
     /**
      * @param jwtSecret HS256 secret, at least 32 bytes (JWT_SECRET)
@@ -164,14 +196,16 @@ public final class WebModules {
                                 .clock(deps.clock()),
                         settings.mockGateway() ? deps.mockSender() : null,
                         mapper));
-        pipeline.module(
+        AdminRoutes adminRoutes =
                 new AdminRoutes(
                         deps.db(),
                         deps.clock(),
                         deps.gateway(),
                         deps.publisher(),
                         deps.live(),
-                        idempotent));
+                        idempotent);
+        pipeline.module(adminRoutes);
+        adminRoutes.registerExportAction(app, deps.actionStore());
         pipeline.module(
                 new OwnerRoutes(
                         deps.db(), deps.clock(), deps.gateway(), deps.publisher(), idempotent));

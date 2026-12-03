@@ -23,6 +23,7 @@ import in.jolt.Middleware;
 import in.jolt.Server;
 import in.jolt.Static;
 import in.jolt.db.Db;
+import in.jolt.db.DbActionStore;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.System.Logger.Level;
@@ -160,7 +161,8 @@ public final class Main {
                             new MockGatewaySender(
                                     new MockGatewayClient(http, signer, clock, webhook)),
                             live,
-                            () -> dbUp(db));
+                            () -> dbUp(db),
+                            DbActionStore.open(db));
             WebModules.Settings settings =
                     new WebModules.Settings(
                             config.jwtSecret(),
@@ -184,6 +186,7 @@ public final class Main {
             }
             if (config.joltDev()) {
                 app.exposeRoutes();
+                app.exposeAgentMap("BookMyShow Jolt API");
             }
             serveStatic(app, staticDir);
             return new Booted(app, db, live);
@@ -250,7 +253,10 @@ public final class Main {
     }
 
     static boolean isBackendPath(String path) {
-        return path.equals("/api") || path.startsWith("/api/") || path.startsWith("/_jolt/");
+        return path.equals("/api")
+                || path.startsWith("/api/")
+                || path.startsWith("/_jolt/")
+                || path.startsWith("/.well-known/");
     }
 
     static Path existingDir(Path dir, String variable) {

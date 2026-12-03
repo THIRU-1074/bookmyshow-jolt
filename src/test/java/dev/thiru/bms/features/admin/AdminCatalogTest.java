@@ -31,8 +31,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Catalog writes on the V2 seed. Cinema 2 (Whitefield Galaxy, bengaluru) has screens 4 (Screen 1,
- * SMALL) and 5 (Screen 2, LARGE); both layouts have CLASSIC and PRIME.
+ * Catalog writes on the V2 seed. Cinema 2 (PVR Phoenix Marketcity, bengaluru) has screens 4 (Screen
+ * 1, SMALL) and 5 (Screen 2, LARGE); both layouts have CLASSIC and PRIME.
  */
 class AdminCatalogTest {
 
@@ -118,7 +118,8 @@ class AdminCatalogTest {
         admin.createCinema(new Cinema(0, "chennai", "Ozone", "Elsewhere"));
         assertEquals("New", admin.updateCinema(c.id(), "New", "Addr2").name());
         assertEquals(
-                Code.CONFLICT, codeOf(() -> admin.updateCinema(c.id(), "Whitefield Galaxy", "A")));
+                Code.CONFLICT,
+                codeOf(() -> admin.updateCinema(c.id(), "PVR Phoenix Marketcity", "A")));
         assertEquals(Code.NOT_FOUND, codeOf(() -> admin.updateCinema(999, "N", "A")));
         assertEquals(Code.CONFLICT, codeOf(() -> admin.deleteCinema(2)));
 
@@ -219,9 +220,9 @@ class AdminCatalogTest {
     void showCreateChecksOverlapPricesLanguageAndFuture() {
         Map<String, Long> prices = Map.of("CLASSIC", 15000L, "PRIME", 25000L);
         Instant start = later(0);
-        Show s = admin.createShow(ALL, 1, 5, start, "en", ShowFormat.TWO_D, prices);
+        Show s = admin.createShow(ALL, 1, 5, start, "hi", ShowFormat.TWO_D, prices);
         assertTrue(s.id() > 0);
-        assertEquals(start.plus(Duration.ofMinutes(138 + 15)), s.endsAt());
+        assertEquals(start.plus(Duration.ofMinutes(140 + 15)), s.endsAt());
         assertEquals(
                 "{\"CLASSIC\":15000,\"PRIME\":25000}",
                 db.inTransaction(
@@ -240,12 +241,12 @@ class AdminCatalogTest {
                                         3,
                                         5,
                                         start.plus(Duration.ofMinutes(60)),
-                                        "en",
+                                        "ta",
                                         ShowFormat.TWO_D,
                                         prices));
         assertEquals(Map.of("startsAt", "overlaps another show on this screen"), overlap.errors());
         // The slot frees at endsAt (half-open).
-        admin.createShow(ALL, 3, 5, s.endsAt(), "en", ShowFormat.TWO_D, prices);
+        admin.createShow(ALL, 3, 5, s.endsAt(), "ta", ShowFormat.TWO_D, prices);
         DomainException past =
                 assertThrows(
                         DomainException.class,
@@ -255,7 +256,7 @@ class AdminCatalogTest {
                                         1,
                                         5,
                                         clock.instant(),
-                                        "en",
+                                        "hi",
                                         ShowFormat.TWO_D,
                                         prices));
         assertEquals(Map.of("startsAt", "must be in the future"), past.errors());
@@ -278,19 +279,19 @@ class AdminCatalogTest {
                 codeOf(
                         () ->
                                 admin.createShow(
-                                        ALL, 999, 5, later(4), "en", ShowFormat.TWO_D, prices)));
+                                        ALL, 999, 5, later(4), "hi", ShowFormat.TWO_D, prices)));
         assertEquals(
                 Code.NOT_FOUND,
                 codeOf(
                         () ->
                                 admin.createShow(
-                                        ALL, 1, 999, later(4), "en", ShowFormat.TWO_D, prices)));
+                                        ALL, 1, 999, later(4), "hi", ShowFormat.TWO_D, prices)));
     }
 
     @Test
     void showUpdateIsRefusedOnceASeatIsLockedOrTheShowIsCancelled() {
         Map<String, Long> prices = Map.of("CLASSIC", 15000L, "PRIME", 25000L);
-        Show s = admin.createShow(ALL, 1, 5, later(0), "en", ShowFormat.TWO_D, prices);
+        Show s = admin.createShow(ALL, 1, 5, later(0), "hi", ShowFormat.TWO_D, prices);
         Show moved = admin.updateShow(s.id(), 1, 5, later(1), "hi", ShowFormat.THREE_D, prices);
         assertEquals("hi", moved.language());
         assertEquals(
@@ -303,15 +304,15 @@ class AdminCatalogTest {
                                                 s.id()))
                         .orElseThrow());
         // Moving onto its own old slot is not an overlap with itself.
-        admin.updateShow(s.id(), 1, 5, later(1).plusSeconds(60), "en", ShowFormat.TWO_D, prices);
+        admin.updateShow(s.id(), 1, 5, later(1).plusSeconds(60), "hi", ShowFormat.TWO_D, prices);
         f.hold(f.user("a@x.in"), s.id(), "A2");
         assertEquals(
                 Code.CONFLICT,
                 codeOf(
                         () ->
                                 admin.updateShow(
-                                        s.id(), 1, 5, later(2), "en", ShowFormat.TWO_D, prices)));
-        Show other = admin.createShow(ALL, 1, 5, later(5), "en", ShowFormat.TWO_D, prices);
+                                        s.id(), 1, 5, later(2), "hi", ShowFormat.TWO_D, prices)));
+        Show other = admin.createShow(ALL, 1, 5, later(5), "hi", ShowFormat.TWO_D, prices);
         db.inTransaction(
                 tx -> tx.update("UPDATE show SET status = 'CANCELLED' WHERE id = ?", other.id()));
         DomainException e =
@@ -323,7 +324,7 @@ class AdminCatalogTest {
                                         1,
                                         5,
                                         later(6),
-                                        "en",
+                                        "hi",
                                         ShowFormat.TWO_D,
                                         prices));
         assertEquals("A cancelled show cannot be edited", e.getMessage());
@@ -332,7 +333,7 @@ class AdminCatalogTest {
                 codeOf(
                         () ->
                                 admin.updateShow(
-                                        999_999, 1, 5, later(6), "en", ShowFormat.TWO_D, prices)));
+                                        999_999, 1, 5, later(6), "hi", ShowFormat.TWO_D, prices)));
     }
 
     // ---- cinema scope ----
@@ -347,7 +348,7 @@ class AdminCatalogTest {
                 List.of("Screen 1", "Screen 2"),
                 mine.get(0).screens().stream().map(Screen::name).toList());
         assertEquals(6, admin.cinemas(ALL).size());
-        assertEquals("Andheri Starplex", admin.cinemas(ALL).get(0).cinema().name());
+        assertEquals("AGS Cinemas", admin.cinemas(ALL).get(0).cinema().name());
         assertEquals(List.of(), admin.cinemas(CinemaScope.ownedBy(999)));
     }
 
@@ -372,7 +373,7 @@ class AdminCatalogTest {
         Map<String, Long> prices = Map.of("CLASSIC", 15000L, "PRIME", 25000L);
         assertEquals(
                 5,
-                admin.createShow(mine, 1, 5, later(0), "en", ShowFormat.TWO_D, prices).screenId());
+                admin.createShow(mine, 1, 5, later(0), "hi", ShowFormat.TWO_D, prices).screenId());
         assertEquals(
                 "Screen not found",
                 assertThrows(
@@ -383,7 +384,7 @@ class AdminCatalogTest {
                                                 999,
                                                 1,
                                                 later(0),
-                                                "en",
+                                                "hi",
                                                 ShowFormat.TWO_D,
                                                 prices))
                         .getMessage());
@@ -393,7 +394,7 @@ class AdminCatalogTest {
                 codeOf(
                         () ->
                                 admin.createShow(
-                                        mine, 1, 5, later(0), "en", ShowFormat.TWO_D, prices)));
+                                        mine, 1, 5, later(0), "hi", ShowFormat.TWO_D, prices)));
     }
 
     @Test

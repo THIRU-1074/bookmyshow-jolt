@@ -91,7 +91,7 @@ class ShowOverlapRaceTest {
                                                     1,
                                                     5,
                                                     start,
-                                                    "en",
+                                                    "hi",
                                                     ShowFormat.TWO_D,
                                                     PRICES);
                                         } catch (DomainException e) {

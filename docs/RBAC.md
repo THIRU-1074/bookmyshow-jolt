@@ -81,6 +81,10 @@ Columns are the role sets accounts actually hold: `AUDIENCE` alone, `AUDIENCE` +
 | GET | `/api/admin/reports/shows` | ADMIN | no | no | no | yes |
 | GET | `/api/admin/reports/shows/:id` | ADMIN | no | no | no | yes |
 | GET | `/api/admin/stats` | ADMIN | no | no | no | yes |
+| POST | `/api/admin/reports/export` | ADMIN | no | no | no | yes |
+| GET | `/api/admin/reports/export/:id` | ADMIN | no | no | no | yes |
+| GET | `/api/admin/reports/export/:id/events` | ADMIN | no | no | no | yes |
+| DELETE | `/api/admin/reports/export/:id` | ADMIN | no | no | no | yes |
 | GET | `/api/admin/users` | ADMIN | no | no | no | yes |
 | PUT | `/api/admin/users/:id/roles/:role` | ADMIN | no | no | no | yes |
 | DELETE | `/api/admin/users/:id/roles/:role` | ADMIN | no | no | no | yes |

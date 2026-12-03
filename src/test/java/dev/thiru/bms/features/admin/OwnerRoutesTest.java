@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 /**
- * The {@code /api/owner} routes for an owner of cinema 2 (Whitefield Galaxy: screens 4 "Screen 1"
- * SMALL and 5 "Screen 2" LARGE). Cinema 1 (screen 1) belongs to someone else.
+ * The {@code /api/owner} routes for an owner of cinema 2 (PVR Phoenix Marketcity: screens 4 "Screen
+ * 1" SMALL and 5 "Screen 2" LARGE). Cinema 1 (screen 1) belongs to someone else.
  */
 class OwnerRoutesTest {
 
@@ -54,7 +54,7 @@ class OwnerRoutesTest {
                 "startsAt",
                 startsAt.toString(),
                 "language",
-                "en",
+                "hi",
                 "format",
                 "2D",
                 "prices",
@@ -90,7 +90,7 @@ class OwnerRoutesTest {
                 .expect(200)
                 .header("Cache-Control", "no-store")
                 .jsonEquals("0.id", 2)
-                .jsonEquals("0.name", "Whitefield Galaxy")
+                .jsonEquals("0.name", "PVR Phoenix Marketcity")
                 .jsonEquals("0.screens.0.id", 4)
                 .jsonEquals("0.screens.0.capacity", 94)
                 .jsonEquals("0.screens.0.layout.rows.0.row", "A")
@@ -213,7 +213,7 @@ class OwnerRoutesTest {
         String day = AdminFixtures.seedDate(kit.db()).plusDays(1).toString();
         get("/api/owner/reports/shows?from=" + day + "&to=" + day + "&size=100")
                 .expect(200)
-                .jsonEquals("items.0.cinemaName", "Whitefield Galaxy")
+                .jsonEquals("items.0.cinemaName", "PVR Phoenix Marketcity")
                 .jsonEquals(
                         "total",
                         f.count(

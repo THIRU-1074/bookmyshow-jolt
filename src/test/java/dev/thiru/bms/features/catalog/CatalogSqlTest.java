@@ -80,12 +80,12 @@ class CatalogSqlTest {
                 catalog.cities().stream().map(City::id).toList());
         assertEquals("Asia/Kolkata", catalog.cities().get(0).timeZone());
         var movie = catalog.movie(2);
-        assertEquals("Kaveri Nights", movie.title());
-        assertEquals(List.of("kn", "ta"), movie.languages());
-        assertEquals(List.of("Drama", "Romance"), movie.genres());
-        assertEquals("U", movie.certificate());
-        assertEquals(LocalDate.of(2026, 10, 9), movie.releaseDate());
-        assertTrue(movie.description().startsWith("Two ferry operators"));
+        assertEquals("Bail", movie.title());
+        assertEquals(List.of("kn"), movie.languages());
+        assertEquals(List.of("Action"), movie.genres());
+        assertEquals("UA", movie.certificate());
+        assertEquals(LocalDate.of(2026, 10, 2), movie.releaseDate());
+        assertTrue(movie.description().startsWith("Directed by Pavan Wadeyar"));
         assertEquals(DomainException.Code.NOT_FOUND, code(() -> catalog.movie(99)));
         assertEquals(DomainException.Code.NOT_FOUND, code(() -> catalog.cinema(99)));
         assertEquals(DomainException.Code.NOT_FOUND, code(() -> catalog.show(99_999)));
@@ -104,23 +104,23 @@ class CatalogSqlTest {
         assertEquals(12, page.total());
         assertEquals(
                 List.of(
-                        "The Wedding Ledger",
-                        "Little Tigers of Lalbagh",
-                        "Orbit of Seven Lakes",
-                        "Midnight at Mylapore",
-                        "Sundarbans Run"),
+                        "Bhogi",
+                        "Yeh Prem Mol Liya",
+                        "Hail Mary",
+                        "Aakasamlo Oka Tara",
+                        "O.M: Operation Mole"),
                 page.items().stream().map(MovieSummary::title).toList());
         assertEquals(2, catalog.movies(filter(null, null, null), 3, 5).items().size());
         var byTitle =
                 new MovieFilter(
                         null, null, null, Set.of(), Set.of(), Set.of(), Set.of(), Sort.TITLE);
-        assertEquals("Chai and Chaos", catalog.movies(byTitle, 1, 5).items().get(0).title());
+        assertEquals("Aakasamlo Oka Tara", catalog.movies(byTitle, 1, 5).items().get(0).title());
     }
 
     @Test
     void movieSearchByTextIsAtLeastTwoCharactersAndCaseInsensitive() {
-        assertEquals(1, catalog.movies(filter(null, null, "KAVERI"), 1, 10).total());
-        assertEquals(1, catalog.movies(filter(null, null, "  kaveri "), 1, 10).total());
+        assertEquals(1, catalog.movies(filter(null, null, "OPERATION"), 1, 10).total());
+        assertEquals(1, catalog.movies(filter(null, null, "  operation "), 1, 10).total());
         assertEquals(0, catalog.movies(filter(null, null, "zzz"), 1, 10).total());
         assertEquals(0, catalog.movies(filter(null, null, "%%"), 1, 10).total());
         assertEquals(12, catalog.movies(filter(null, null, "  "), 1, 10).total());
@@ -143,19 +143,19 @@ class CatalogSqlTest {
                         Set.of(),
                         Set.of(),
                         Sort.TITLE);
-        assertEquals(5, catalog.movies(drama, 1, 20).total());
+        assertEquals(7, catalog.movies(drama, 1, 20).total());
         var both =
                 new MovieFilter(
                         null,
                         null,
                         null,
-                        Set.of("Drama", "Thriller"),
+                        Set.of("Action", "Thriller"),
                         Set.of("ta"),
-                        Set.of(Certificate.A),
+                        Set.of(Certificate.UA),
                         Set.of(),
                         Sort.TITLE);
         assertEquals(
-                List.of("Midnight at Mylapore"),
+                List.of("Jailer 2", "O.M: Operation Mole"),
                 catalog.movies(both, 1, 10).items().stream().map(MovieSummary::title).toList());
         var imax =
                 new MovieFilter(
@@ -168,7 +168,7 @@ class CatalogSqlTest {
                         Set.of(ShowFormat.THREE_D),
                         Sort.TITLE);
         assertEquals(
-                List.of("Neon Delta", "Paper Lanterns"),
+                List.of("Ranabaali", "Scene"),
                 catalog.movies(imax, 1, 10).items().stream().map(MovieSummary::title).toList());
     }
 
@@ -196,8 +196,8 @@ class CatalogSqlTest {
         assertEquals(seedDate, times.date());
         assertEquals(List.of(1L, 2L), times.cinemas().stream().map(CinemaShows::id).toList());
         CinemaShows first = times.cinemas().get(0);
-        assertEquals("Koramangala Cineplex", first.name());
-        assertEquals("80 Feet Road, Koramangala, Bengaluru", first.address());
+        assertEquals("PVR Forum Mall", first.name());
+        assertEquals("Hosur Road, Koramangala, Bengaluru", first.address());
         assertEquals(1, first.shows().size());
         var slot = first.shows().get(0);
         assertEquals(1, slot.id());
@@ -271,7 +271,7 @@ class CatalogSqlTest {
     void cinemasAreFilteredByCityAndPaged() {
         var bengaluru = catalog.cinemas("bengaluru", 1, 20);
         assertEquals(2, bengaluru.total());
-        assertEquals("Koramangala Cineplex", bengaluru.items().get(0).name());
+        assertEquals("PVR Forum Mall", bengaluru.items().get(0).name());
         assertEquals("bengaluru", bengaluru.items().get(0).cityId());
         var all = catalog.cinemas(null, 2, 4);
         assertEquals(6, all.total());
@@ -282,7 +282,7 @@ class CatalogSqlTest {
     @Test
     void cinemaDetailListsScreensByName() {
         var cinema = catalog.cinema(1);
-        assertEquals("Koramangala Cineplex", cinema.name());
+        assertEquals("PVR Forum Mall", cinema.name());
         assertEquals("bengaluru", cinema.cityId());
         assertEquals(
                 List.of("Audi 1", "Audi 2", "IMAX"),
@@ -296,11 +296,11 @@ class CatalogSqlTest {
     void showDetailHasRefsLocalTimeAndPricesInLayoutOrder() {
         var d = catalog.show(1);
         assertEquals(1, d.id());
-        assertEquals("Paper Lanterns", d.movie().title());
+        assertEquals("Ranabaali", d.movie().title());
         assertEquals(4, d.movie().id());
-        assertEquals("U", d.movie().certificate());
-        assertEquals(98, d.movie().durationMinutes());
-        assertEquals("Koramangala Cineplex", d.cinema().name());
+        assertEquals("UA", d.movie().certificate());
+        assertEquals(142, d.movie().durationMinutes());
+        assertEquals("PVR Forum Mall", d.cinema().name());
         assertEquals("Audi 1", d.screen().name());
         assertEquals(LocalTime.of(10, 0), d.localTime());
         assertEquals("3D", d.format());

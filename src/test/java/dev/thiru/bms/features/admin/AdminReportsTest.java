@@ -77,7 +77,7 @@ class AdminReportsTest {
         AdminReports.ShowReportDetail d = reports.show(ALL, show);
         assertEquals(show, d.show().showId());
         assertEquals(ShowStatus.SCHEDULED, d.show().status());
-        assertEquals("Koramangala Cineplex", d.show().cinemaName());
+        assertEquals("PVR Forum Mall", d.show().cinemaName());
         assertEquals(198, d.show().capacity());
         assertEquals(2, d.show().booked());
         assertEquals(1.0, d.show().occupancyPercent());
@@ -125,7 +125,7 @@ class AdminReportsTest {
         f.link(owner, 2);
         var mine = reports.shows(CinemaScope.ownedBy(owner), null, from, to, 1, 100);
         assertEquals(
-                List.of("Whitefield Galaxy"),
+                List.of("PVR Phoenix Marketcity"),
                 mine.items().stream().map(AdminReports.ShowReport::cinemaName).distinct().toList());
         assertEquals(
                 0,

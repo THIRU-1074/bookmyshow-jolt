@@ -607,6 +607,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/reports/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adminStartReportExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/export/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adminGetReportExport"];
+        put?: never;
+        post?: never;
+        delete: operations["adminCancelReportExport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/export/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adminStreamReportExportEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/stats": {
         parameters: {
             query?: never;
@@ -1333,6 +1381,29 @@ export interface components {
             name: string;
             address: string;
             screens: components["schemas"]["Screen"][];
+        };
+        ActionAccepted: {
+            id: string;
+            /** @enum {string} */
+            status: "running" | "done" | "failed" | "cancelled";
+            href: string;
+            eventsHref: string;
+        };
+        ActionStatus: {
+            id: string;
+            /** @enum {string} */
+            status: "running" | "done" | "failed" | "cancelled";
+            /** Format: int32 */
+            percent: number;
+            stage?: string | null;
+            steps: string[];
+            result?: Record<string, never>;
+            error?: string | null;
+        };
+        ActionCancelled: {
+            id: string;
+            /** @enum {string} */
+            status: "running" | "done" | "failed" | "cancelled";
         };
         Health: {
             /** @enum {string} */
@@ -2393,6 +2464,112 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["ShowReportDetail"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminStartReportExport: {
+        parameters: {
+            query?: {
+                wait?: number;
+            };
+            header: {
+                /** @description Scoped to the caller; a replay returns the stored response with `Idempotency-Replayed`; a request still running under the key is 409 `IDEMPOTENCY` with `Retry-After`. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report export finished before wait elapsed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionStatus"];
+                };
+            };
+            /** @description Report export accepted. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionAccepted"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminGetReportExport: {
+        parameters: {
+            query?: {
+                wait?: number;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report export status and result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionStatus"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminCancelReportExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report export cancelled or already terminal. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionCancelled"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    adminStreamReportExportEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-sent progress and terminal events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
             default: components["responses"]["Problem"];
         };
     };
