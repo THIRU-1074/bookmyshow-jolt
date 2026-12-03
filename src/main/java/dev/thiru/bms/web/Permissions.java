@@ -92,6 +92,10 @@ final class Permissions {
                     r("GET", "/api/admin/reports/shows", Access.ADMIN),
                     r("GET", "/api/admin/reports/shows/:id", Access.ADMIN),
                     r("GET", "/api/admin/stats", Access.ADMIN),
+                    r("POST", "/api/admin/reports/export", Access.ADMIN),
+                    r("GET", "/api/admin/reports/export/:id", Access.ADMIN),
+                    r("GET", "/api/admin/reports/export/:id/events", Access.ADMIN),
+                    r("DELETE", "/api/admin/reports/export/:id", Access.ADMIN),
                     // Admin: users, roles and theatre owner links
                     r("GET", "/api/admin/users", Access.ADMIN),
                     r("PUT", "/api/admin/users/:id/roles/:role", Access.ADMIN),

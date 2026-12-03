@@ -25,9 +25,14 @@ import dev.thiru.bms.web.ApiException;
 import dev.thiru.bms.web.Paging;
 import dev.thiru.bms.web.Principal;
 import dev.thiru.bms.web.Query;
+import in.jolt.ActionStore;
+import in.jolt.App;
+import in.jolt.AsyncActionOptions;
 import in.jolt.Middleware;
 import in.jolt.Page;
 import in.jolt.Params;
+import in.jolt.PlanApply;
+import in.jolt.PlanContext;
 import in.jolt.Request;
 import in.jolt.Response;
 import in.jolt.RouteModule;
@@ -40,7 +45,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Catalog management, reports, users, roles and theatre owner links under {@code /api/admin} (SPEC
@@ -58,6 +65,7 @@ public final class AdminRoutes implements RouteModule {
     private final UserAdmin users;
     private final LiveSeats live;
     private final Middleware idempotent;
+    private final Clock clock;
 
     public AdminRoutes(
             Db db,
@@ -72,6 +80,7 @@ public final class AdminRoutes implements RouteModule {
         this.users = new UserAdmin(db);
         this.live = live;
         this.idempotent = idempotent;
+        this.clock = clock;
     }
 
     @Override
@@ -199,9 +208,11 @@ public final class AdminRoutes implements RouteModule {
                                             in.prices())));
                 });
         r.post(
-                p + "/shows/:id/cancel",
-                idempotent,
-                (req, res) -> cancelShow(req, res, cancelShow, all));
+                        p + "/shows/:id/cancel",
+                        idempotent,
+                        (req, res) -> cancelShow(req, res, cancelShow, all))
+                .returns(CancelShowResult.class)
+                .previewable();
 
         r.get(p + "/reports/shows", (req, res) -> reportList(req, res, reports, all));
         r.get(
@@ -212,16 +223,17 @@ public final class AdminRoutes implements RouteModule {
                                 AdminDtos.showReportDetail(
                                         reports.show(all, Query.id(req, "id")))));
         r.get(
-                p + "/stats",
-                (req, res) -> {
-                    AdminReports.Stats s = reports.stats();
-                    ok(
-                            res,
-                            new Stats(
-                                    s.activeHolds(),
-                                    s.bookingsConfirmedToday(),
-                                    live.openStreams()));
-                });
+                        p + "/stats",
+                        (req, res) -> {
+                            AdminReports.Stats s = reports.stats();
+                            ok(
+                                    res,
+                                    new Stats(
+                                            s.activeHolds(),
+                                            s.bookingsConfirmedToday(),
+                                            live.openStreams()));
+                        })
+                .returns(Stats.class);
 
         r.get(
                 p + "/users",
@@ -281,9 +293,56 @@ public final class AdminRoutes implements RouteModule {
                                 in.prices())));
     }
 
+    /** Registers the durable admin report export {@code AsyncAction} backed by {@code store}. */
+    public void registerExportAction(App app, ActionStore store) {
+        app.action(
+                        "/api/admin/reports/export",
+                        AsyncActionOptions.defaults()
+                                .store(store)
+                                .clock(clock)
+                                .owner(req -> Long.toString(Principal.of(req).userId())),
+                        ctx -> {
+                            Stats summary =
+                                    ctx.step(
+                                            "stats",
+                                            Stats.class,
+                                            () -> {
+                                                AdminReports.Stats s = reports.stats();
+                                                return new Stats(
+                                                        s.activeHolds(),
+                                                        s.bookingsConfirmedToday(),
+                                                        live.openStreams());
+                                            });
+                            ctx.progress("stats_collected", 50);
+                            Long totalShows =
+                                    ctx.step(
+                                            "shows",
+                                            Long.class,
+                                            () ->
+                                                    reports.shows(
+                                                                    CinemaScope.everything(),
+                                                                    null,
+                                                                    Instant.EPOCH,
+                                                                    UNBOUNDED_END,
+                                                                    1,
+                                                                    1)
+                                                            .total());
+                            ctx.progress("export_ready", 100);
+                            Map<String, Object> out = new LinkedHashMap<>();
+                            out.put("activeHolds", summary.activeHolds());
+                            out.put("bookingsConfirmedToday", summary.bookingsConfirmedToday());
+                            out.put("openStreams", summary.sseStreams());
+                            out.put("totalShows", totalShows);
+                            return out;
+                        })
+                .tool("Export admin summary report");
+    }
+
     static void cancelShow(Request req, Response res, CancelShow cancel, CinemaScope scope) {
         long id = Query.id(req, "id");
-        CancelShow.Result c = cancel.execute(scope, id);
+        PlanContext plan = PlanApply.of(req);
+        CancelShow.Result c =
+                plan.isDryRun() ? cancel.preview(scope, id, plan) : cancel.execute(scope, id);
         ok(res, new CancelShowResult(id, c.refunded(), c.cancelled(), c.holdsReleased()));
     }
 

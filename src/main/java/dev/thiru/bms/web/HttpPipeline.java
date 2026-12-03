@@ -7,6 +7,7 @@ import in.jolt.IdempotencyStore;
 import in.jolt.JsonMapper;
 import in.jolt.Logger;
 import in.jolt.Middleware;
+import in.jolt.PlanApply;
 import in.jolt.RateLimit;
 import in.jolt.RequestId;
 import in.jolt.RouteModule;
@@ -99,6 +100,7 @@ public final class HttpPipeline {
         app.use("/api", rbac.gate());
         app.use("/api/admin", rbac.adminLayer());
         app.use("/api/owner", rbac.ownerLayer());
+        app.use("/api", PlanApply.hmacSha256(config.jwtSecret()).clock(config.clock()));
         CatalogCache catalogCache = new CatalogCache(config.clock());
         catalogCache.metrics(app.metrics());
         app.use("/api/admin", catalogCache.clearAfterWrites());

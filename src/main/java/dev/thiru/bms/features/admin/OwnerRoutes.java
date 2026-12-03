@@ -5,6 +5,7 @@ import static dev.thiru.bms.features.admin.AdminRoutes.created;
 import static dev.thiru.bms.features.admin.AdminRoutes.layout;
 import static dev.thiru.bms.features.admin.AdminRoutes.ok;
 
+import dev.thiru.bms.api.generated.CancelShowResult;
 import dev.thiru.bms.api.generated.ScreenRequest;
 import dev.thiru.bms.kernel.account.CinemaScope;
 import dev.thiru.bms.ports.Db;
@@ -91,9 +92,11 @@ public final class OwnerRoutes implements RouteModule {
                 idempotent,
                 (req, res) -> AdminRoutes.createShow(req, res, catalog, scope(req)));
         r.post(
-                p + "/shows/:id/cancel",
-                idempotent,
-                (req, res) -> AdminRoutes.cancelShow(req, res, cancelShow, scope(req)));
+                        p + "/shows/:id/cancel",
+                        idempotent,
+                        (req, res) -> AdminRoutes.cancelShow(req, res, cancelShow, scope(req)))
+                .returns(CancelShowResult.class)
+                .previewable();
 
         r.get(
                 p + "/reports/shows",

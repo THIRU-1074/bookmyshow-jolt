@@ -2,11 +2,11 @@
 
 A movie ticketing app (cities, movies, shows, seat holds, payments, tickets) built on [Jolt](https://github.com/THIRU-1074/custom-Http-Server), an Express-style Java HTTP framework. It is Jolt's reference app: every framework gap it hits becomes a Jolt issue, gets fixed upstream, and is listed in [docs/JOLT_GAPS.md](docs/JOLT_GAPS.md).
 
-Status: **1.0.0**, built on Jolt v0.4.1. Live at https://bookmyshow-jolt.onrender.com (free tier, so the first request after idle is slow and the database resets on each deploy). What is in the release, and its known limits, are in [docs/RELEASE-1.0.0.md](docs/RELEASE-1.0.0.md). The contract is [docs/SPEC.md](docs/SPEC.md). Every Jolt gap from #52 to #77 is fixed upstream and the app uses the Jolt API for it; [docs/JOLT_GAPS.md](docs/JOLT_GAPS.md) says how each was replaced and lists what is still worked around.
+Status: **1.1.0**, built on Jolt 0.5.1. Live at https://bookmyshow-jolt.onrender.com (free tier, so the first request after idle is slow and the database resets on each deploy). What is in the release, and its known limits, are in [docs/RELEASE-1.1.0.md](docs/RELEASE-1.1.0.md). The contract is [docs/SPEC.md](docs/SPEC.md). Every Jolt gap from #52 to #77 is fixed upstream and the app uses the Jolt API for it; [docs/JOLT_GAPS.md](docs/JOLT_GAPS.md) says how each was replaced and lists what is still worked around.
 
 ## Run
 
-Requires JDK 21+ and Maven. Jolt resolves from [JitPack](https://jitpack.io). The web UI also needs Node 20+ to build; the Java build and tests do not.
+Requires JDK 21+ and Maven. Jolt resolves from [Maven Central](https://central.sonatype.com/namespace/io.github.thiru-1074). The web UI also needs Node 20+ to build; the Java build and tests do not.
 
 ```bash
 (cd web && npm ci && npm run build)   # React UI to web/dist, which the server serves

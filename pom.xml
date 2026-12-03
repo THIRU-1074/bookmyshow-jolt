@@ -6,26 +6,19 @@
 
   <groupId>dev.thiru</groupId>
   <artifactId>bookmyshow-jolt</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
   <name>bookmyshow-jolt</name>
   <description>Movie ticketing reference app built on the Jolt framework</description>
 
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <jolt.groupId>com.github.THIRU-1074.custom-Http-Server</jolt.groupId>
-    <jolt.version>v0.4.1</jolt.version>
+    <jolt.groupId>io.github.thiru-1074</jolt.groupId>
+    <jolt.version>0.5.1</jolt.version>
     <sqlite.version>3.45.2.0</sqlite.version>
     <junit.version>5.10.2</junit.version>
     <snakeyaml.version>2.2</snakeyaml.version>
   </properties>
-
-  <repositories>
-    <repository>
-      <id>jitpack.io</id>
-      <url>https://jitpack.io</url>
-    </repository>
-  </repositories>
 
   <dependencyManagement>
     <dependencies>

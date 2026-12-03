@@ -1,0 +1,71 @@
+# Jolt App
+
+## Routes
+- POST /api/auth/register
+- POST /api/auth/login
+- POST /api/auth/refresh
+- POST /api/auth/logout
+- GET /api/me
+- GET /api/cities
+- GET /api/movies
+- GET /api/movies/:id
+- GET /api/movies/:id/shows
+- GET /api/cinemas
+- GET /api/cinemas/:id
+- GET /api/shows/:id
+- GET /api/shows/:id/seats
+- GET /api/shows/:id/events
+- POST /api/holds [out:Hold]
+- DELETE /api/holds/:id
+- POST /api/bookings [out:Booking]
+- GET /api/bookings
+- GET /api/bookings/:id [out:Booking]
+- POST /api/bookings/:id/checkout [out:Checkout]
+- POST /api/bookings/:id/cancel [out:Booking] [previewable]
+- GET /api/bookings/:id/ticket
+- POST /api/payments/webhook
+- GET /mock-gateway/:id
+- POST /mock-gateway/:id/complete
+- POST /api/admin/cities
+- PUT /api/admin/cities/:id
+- POST /api/admin/cinemas
+- PUT /api/admin/cinemas/:id
+- DELETE /api/admin/cinemas/:id
+- POST /api/admin/cinemas/:id/screens
+- PUT /api/admin/screens/:id
+- DELETE /api/admin/screens/:id
+- POST /api/admin/movies
+- PUT /api/admin/movies/:id
+- DELETE /api/admin/movies/:id
+- POST /api/admin/shows
+- PUT /api/admin/shows/:id
+- POST /api/admin/shows/:id/cancel [out:CancelShowResult] [previewable]
+- GET /api/admin/reports/shows
+- GET /api/admin/reports/shows/:id
+- GET /api/admin/stats [out:Stats]
+- GET /api/admin/users
+- PUT /api/admin/users/:id/roles/:role
+- DELETE /api/admin/users/:id/roles/:role
+- PUT /api/admin/cinemas/:id/owners/:userId
+- DELETE /api/admin/cinemas/:id/owners/:userId
+- GET /api/admin/reports/export/:id/events
+- GET /api/admin/reports/export/:id
+- DELETE /api/admin/reports/export/:id
+- POST /api/admin/reports/export - Export admin summary report
+- GET /api/owner/cinemas
+- POST /api/owner/cinemas/:id/screens
+- PUT /api/owner/screens/:id
+- POST /api/owner/shows
+- POST /api/owner/shows/:id/cancel [out:CancelShowResult] [previewable]
+- GET /api/owner/reports/shows
+- GET /api/owner/reports/shows/:id
+- GET /api/health
+
+## Types
+- Hold { id: string, showId: long, seats: string[], amount: long, currency: string, expiresAt: datetime }
+- Booking { id: string, code: string, status: string, show: ShowInfo, seats: BookingSeat[], amount: long, currency: string, refundAmount: long, expiresAt: datetime, version: long, createdAt: datetime }
+- ShowInfo { id: long, movieTitle: string, cinemaName: string, screenName: string, startsAt: datetime, localTime: time }
+- BookingSeat { id: string, category: string, price: long }
+- Checkout { paymentId: string, checkoutUrl: string, amount: long, currency: string, expiresAt: datetime }
+- CancelShowResult { showId: long, refunded: int, cancelled: int, holdsReleased: int }
+- Stats { activeHolds: long, bookingsConfirmedToday: long, sseStreams: int }

@@ -13,9 +13,11 @@ import dev.thiru.bms.ports.Db;
 import dev.thiru.bms.ports.PaymentGateway;
 import dev.thiru.bms.ports.SeatEvent;
 import dev.thiru.bms.ports.SeatEvents;
+import in.jolt.PlanContext;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.function.UnaryOperator;
 
 /**
@@ -41,11 +43,16 @@ final class CancelShow {
     }
 
     Result execute(CinemaScope scope, long showId) {
-        return db.inTransaction(tx -> run(tx, scope, showId));
+        return db.inTransaction(tx -> run(tx, scope, showId, null));
     }
 
-    private Result run(Db.Tx tx, CinemaScope scope, long showId) {
+    Result preview(CinemaScope scope, long showId, PlanContext plan) {
+        return db.inDryRunTransaction(tx -> run(tx, scope, showId, plan));
+    }
+
+    private Result run(Db.Tx tx, CinemaScope scope, long showId, PlanContext plan) {
         Instant now = clock.instant();
+        boolean dryRun = plan != null && plan.isDryRun();
         Show show = AdminSql.show(tx, showId).orElseThrow(() -> DomainException.notFound("Show"));
         AdminSql.require(tx, scope, AdminSql.cinemaOfShow(tx, show), "Show");
         if (show.status() != ShowStatus.CANCELLED) {
@@ -60,7 +67,11 @@ final class CancelShow {
         for (String hold : holds) {
             // SeatHold.release: the only move out of ACTIVE that keeps the expiry.
             tx.update("UPDATE seat_hold SET status = 'RELEASED' WHERE id = ?", hold);
-            released(tx, showId, freeSeats(tx, hold));
+            if (dryRun) {
+                freeSeats(tx, hold);
+            } else {
+                released(tx, showId, freeSeats(tx, hold));
+            }
         }
         int refunded = 0;
         int cancelled = 0;
@@ -69,7 +80,13 @@ final class CancelShow {
             Booking updated = apply(tx, booking, b -> b.cancelByShow(now));
             if (wasConfirmed) {
                 Payment payment = latestPayment(tx, booking.id());
-                gateway.refund(payment.gatewayRef(), updated.refundAmount());
+                if (dryRun) {
+                    plan.effect(
+                            "gateway_refund",
+                            Map.of("bookingId", booking.id(), "amount", updated.refundAmount()));
+                } else {
+                    gateway.refund(payment.gatewayRef(), updated.refundAmount());
+                }
                 Payment refund = payment.refund(updated.refundAmount(), now);
                 tx.update(
                         "UPDATE payment SET status = ?, gateway_ref = ?, refunded_amount = ?,"
@@ -83,7 +100,24 @@ final class CancelShow {
             } else {
                 cancelled++;
             }
-            released(tx, showId, freeSeats(tx, booking.holdId()));
+            if (dryRun) {
+                freeSeats(tx, booking.holdId());
+            } else {
+                released(tx, showId, freeSeats(tx, booking.holdId()));
+            }
+        }
+        if (dryRun) {
+            plan.effect(
+                    "show_cancel",
+                    Map.of(
+                            "showId",
+                            showId,
+                            "refunded",
+                            refunded,
+                            "cancelled",
+                            cancelled,
+                            "holdsReleased",
+                            holds.size()));
         }
         return new Result(refunded, cancelled, holds.size());
     }

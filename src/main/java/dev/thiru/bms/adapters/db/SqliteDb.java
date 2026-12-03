@@ -49,6 +49,20 @@ public final class SqliteDb implements Db {
         return result;
     }
 
+    @Override
+    public <T> T inDryRunTransaction(Function<Tx, T> work) {
+        return db.inDryRunTransaction(
+                TxMode.IMMEDIATE,
+                sql -> {
+                    SqlTx tx = new SqlTx(sql);
+                    try {
+                        return work.apply(tx);
+                    } finally {
+                        tx.open = false;
+                    }
+                });
+    }
+
     private static final class SqlTx implements Tx {
         private final Sql sql;
         private final List<Runnable> afterCommit = new ArrayList<>();

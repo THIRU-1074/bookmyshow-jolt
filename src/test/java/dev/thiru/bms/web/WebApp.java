@@ -2,6 +2,7 @@ package dev.thiru.bms.web;
 
 import dev.thiru.bms.ports.Db;
 import dev.thiru.bms.testing.SliceKit;
+import in.jolt.db.DbActionStore;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -55,7 +56,8 @@ final class WebApp {
                 k.events(),
                 k.callbacks(),
                 k.live(),
-                dbUp);
+                dbUp,
+                DbActionStore.open(k.testDb().joltDb()));
     }
 
     /** The first show on {@link #SCREEN_ID} one day after the seed date. */

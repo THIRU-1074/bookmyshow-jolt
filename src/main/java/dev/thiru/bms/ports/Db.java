@@ -19,6 +19,13 @@ public interface Db {
 
     <T> T inTransaction(Function<Tx, T> work);
 
+    /**
+     * Runs {@code work} inside a transaction that always rolls back; afterCommit hooks never run.
+     */
+    default <T> T inDryRunTransaction(Function<Tx, T> work) {
+        throw new UnsupportedOperationException("dry-run transactions are not supported");
+    }
+
     /** Maps the current row; JDK types only, so slices never see the database library. */
     @FunctionalInterface
     interface Row<T> {

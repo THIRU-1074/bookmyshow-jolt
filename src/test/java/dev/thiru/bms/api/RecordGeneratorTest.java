@@ -59,7 +59,10 @@ class RecordGeneratorTest {
                     "SeatHeldEvent",
                     "SeatReleasedEvent",
                     "SeatBookedEvent",
-                    "HeartbeatEvent");
+                    "HeartbeatEvent",
+                    "ActionAccepted",
+                    "ActionStatus",
+                    "ActionCancelled");
 
     /**
      * Slice records allowed to duplicate a generated record, binary name to reason. Internal rows
