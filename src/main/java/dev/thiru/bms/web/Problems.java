@@ -4,7 +4,6 @@ import dev.thiru.bms.kernel.DomainException;
 import in.jolt.App;
 import in.jolt.HttpException;
 import in.jolt.HttpStatus;
-import in.jolt.Middleware;
 import in.jolt.Reply;
 import in.jolt.ValidationException;
 import java.util.LinkedHashMap;
@@ -15,18 +14,8 @@ import java.util.Map;
 /**
  * Turns every failure into {@code application/problem+json} with a stable {@code code} (SPEC 7).
  * The bodies come from request-aware {@code app.onError} mappers; Jolt adds {@code requestId}.
- *
- * <p>{@link #middleware} only classifies before Jolt sees a failure: Jolt logs every mapped
- * exception that is not an {@link HttpException} at WARNING with its stack trace, which would log
- * each expected seat conflict and break SPEC 9's one line per request. So a domain error is
- * re-thrown as an {@link ApiException}, and anything unexpected is logged here by class and request
- * id (messages can carry user data) and re-thrown as a bare 500.
- *
- * <p>TODO(jolt#81): drop the classification once Jolt stops logging mapped exceptions at WARNING.
  */
 final class Problems {
-
-    private static final System.Logger LOG = System.getLogger("bms.web");
 
     /** The wire shape before serialisation. */
     record Problem(
@@ -99,26 +88,6 @@ final class Problems {
             body.put("conflicts", p.conflicts());
         }
         return body;
-    }
-
-    /** Classifies failures from everything after it; see the class comment. */
-    static Middleware middleware() {
-        return (req, res, next) -> {
-            try {
-                next.run();
-            } catch (HttpException e) {
-                throw e;
-            } catch (DomainException e) {
-                Problem p = of(e);
-                throw new ApiException(p.status(), p.code(), p.detail(), p.errors(), p.conflicts());
-            } catch (Exception e) {
-                // Class name and request id only: messages can carry user data.
-                LOG.log(
-                        System.Logger.Level.ERROR,
-                        "unhandled " + e.getClass().getName() + " requestId=" + req.id());
-                throw new HttpException(500, "Internal server error");
-            }
-        };
     }
 
     /** The problem+json mappers; Jolt adds {@code requestId} when the request has one. */

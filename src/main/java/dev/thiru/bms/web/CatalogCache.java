@@ -6,7 +6,6 @@ import in.jolt.Request;
 import in.jolt.TtlCache;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.TreeSet;
 import java.util.function.Supplier;
 
 /**
@@ -36,20 +35,9 @@ public final class CatalogCache {
         return cache.get(key(req), k -> load.get());
     }
 
-    /**
-     * Path plus every query value, names sorted and values in order, each length-prefixed so no two
-     * different queries share a key. Jolt does not expose the raw query string.
-     */
-    // TODO(jolt#87): key on req.rawQuery() once it is public.
+    /** The path and the raw query string, so two different queries never share a key. */
     static String key(Request req) {
-        StringBuilder key = new StringBuilder(req.path());
-        for (String name : new TreeSet<>(req.query().keySet())) {
-            key.append('|').append(name.length()).append(':').append(name);
-            for (String value : req.queryAll(name)) {
-                key.append(',').append(value.length()).append(':').append(value);
-            }
-        }
-        return key.toString();
+        return req.path() + '?' + req.rawQuery();
     }
 
     /**

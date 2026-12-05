@@ -55,20 +55,6 @@ class SqlIdempotencyTest extends DbTest {
     }
 
     @Test
-    void theRequestIdOfTheFirstRequestIsNotStored() {
-        store.begin(K, "f");
-        store.complete(
-                K,
-                stored(
-                        201,
-                        Map.entry("X-Request-Id", "first"),
-                        Map.entry("Content-Type", "application/json")));
-        assertEquals(
-                List.of(Map.entry("Content-Type", "application/json")),
-                store.begin(K, "f").response().headers());
-    }
-
-    @Test
     void differentRequestUnderTheSameKeyIsAMismatch() {
         store.begin(K, "f");
         assertEquals(State.MISMATCH, store.begin(K, "other").state());

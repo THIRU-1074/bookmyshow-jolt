@@ -20,7 +20,7 @@ class SqlIdempotencyContractTest extends IdempotencyStoreContract {
     @Override
     protected IdempotencyStore newStore() {
         String url = Sqlite.jdbcUrl(dir.resolve("contract.db"));
-        SchemaRunner.migrate(url, java.time.Clock.systemUTC());
+        SchemaRunner.migrate(url);
         db = Sqlite.open(url, 4, Duration.ofSeconds(10));
         return new SqlIdempotency(db, clock);
     }

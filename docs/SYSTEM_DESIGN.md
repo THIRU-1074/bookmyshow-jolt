@@ -22,7 +22,7 @@ flowchart LR
     C["Browser<br/>React UI"] -->|HTTPS| P
     subgraph Jolt["One Jolt process"]
         direction LR
-        P["Pipeline middleware<br/>request id, log, security headers,<br/>problem mapping, gzip, IP rate limits,<br/>CSRF, RBAC gate"]
+        P["Pipeline middleware<br/>request id, log, security headers,<br/>gzip, IP rate limits,<br/>CSRF, RBAC gate"]
         P --> R["Route middleware<br/>hold limit,<br/>Idempotency-Key"]
         R --> S["Feature slice<br/>use case in one transaction"]
         S -->|"BEGIN IMMEDIATE"| D[("SQLite file<br/>WAL, one writer")]
@@ -667,7 +667,7 @@ Also, treating a show as ending when the film ends ignores the 15-minute cleanin
 
 **Trade-offs and limits.**
 
-- **"Time only through `Clock`" is now enforced by the build.** `TargetLayout` fails on any wall-clock read in production code (`Instant.now()` and the other `java.time` `now()` calls without a clock argument, `System.currentTimeMillis()`, `Clock.system...()`, `new Date()`, `Calendar.getInstance()`) except in `Main.java`, the one place that creates `Clock.systemUTC()` and passes it down. `SchemaRunner` used to stamp `schema_history.applied_at` with its own system clock; it now receives the clock from `Main`. `System.nanoTime()` is not matched: it is a stopwatch, not the time of day.
+- **"Time only through `Clock`" is now enforced by the build.** `TargetLayout` fails on any wall-clock read in production code (`Instant.now()` and the other `java.time` `now()` calls without a clock argument, `System.currentTimeMillis()`, `Clock.system...()`, `new Date()`, `Calendar.getInstance()`) except in `Main.java`, the one place that creates `Clock.systemUTC()` and passes it down. `SchemaRunner` used to stamp `schema_history.applied_at` with its own system clock; since Jolt 0.6.0 migrates and stamps `jolt_schema_history` itself, `SchemaRunner` takes no clock. `System.nanoTime()` is not matched: it is a stopwatch, not the time of day.
 - Only INR exists; there is no multi-currency or tax. The admin occupancy percentage in reports is a `double`, which is a ratio, not money.
 - Epoch milliseconds are exact; DST matters only when deriving local times, and that is done once from the city's zone.
 
@@ -742,11 +742,11 @@ For **gateway calls** the code currently makes them *inside* the write transacti
 
 **Why the naive approach fails.** Drain-then-stop treats a stream like a request. A stream is open for hours, so the drain times out every time, the process is killed uncleanly, and every viewer sees a dropped connection at the same instant.
 
-**The solution.** `Main#close` (the `Booted` handle) runs in a fixed order. It ends every live stream first (the hub closes all subscriptions, waking each poller at once), then closes the Jolt server, which drains the now-finished requests and runs the stop hooks in reverse order: the sweeper stops, then the connection pool closes. SSE streams are exempt from Jolt's maximum stream duration (a stream ends when its show starts or is cancelled; the heartbeat keeps it under the 2-minute idle limit). A shutdown hook registered in `main` calls `close`, which is safe to call twice.
+**The solution.** `Main#close` (the `Booted` handle) closes the Jolt server, which runs in a fixed order. It stops accepting, then runs the `app.onDraining` hook, which ends every live stream (the hub closes all subscriptions, waking each poller at once), then drains the now-finished requests and runs the stop hooks in reverse order: the sweeper stops, then the connection pool closes. SSE streams are exempt from Jolt's maximum stream duration (a stream ends when its show starts or is cancelled; the heartbeat keeps it under the 2-minute idle limit). A shutdown hook registered in `main` calls `close`, which is safe to call twice.
 
 **Where it lives.**
 
-- `Main#close` (the `Booted` handle), `adapters.live.LiveSeatHub#closeAll`, `Main#scheduleSweep` and the `app.onStop` hook in `Main#app`, the shutdown hook in `Main#main`.
+- `Main#close` (the `Booted` handle), `adapters.live.LiveSeatHub#closeAll`, `Main#scheduleSweep` and the `app.onDraining` and `app.onStop` hooks in `Main#app`, the shutdown hook in `Main#main`.
 - Stream settings: `Main#joltConfig`.
 
 **Proof.**
@@ -760,14 +760,14 @@ For **gateway calls** the code currently makes them *inside* the write transacti
 **Trade-offs and limits.**
 
 - **Both halves are now tested together**: the app boots on a real socket, a client holds an SSE stream open (the test first checks the server keeps it open), `close` returns in under 10 s, and the client's stream ends (`ShutdownWithLiveStreamTest#closingTheAppWithAnOpenStreamReturnsPromptlyAndEndsTheStream`).
-- Ending streams before the drain is a workaround for a missing Jolt pre-drain hook (`TODO(jolt#82)` in `Main`); when Jolt gains one, the call moves there.
+- Ending streams before the drain uses Jolt's `app.onDraining` hook (Jolt 0.6.0), registered in `Main#app`.
 - In-flight transactions are drained by Jolt, not by this code; a killed process can still lose a request.
 
 ## Scenario: two people click the last seat at the same moment
 
 Setting: show 12, seat C7 is the last free seat. Ada and Ben both press "Hold" within a millisecond of each other. Both are signed in with 15-minute access tokens.
 
-1. **Both requests reach Jolt.** Two worker threads run `POST /api/holds`, each with its own `Idempotency-Key`. The pipeline middleware runs: request id, log, security headers, problem mapping, gzip.
+1. **Both requests reach Jolt.** Two worker threads run `POST /api/holds`, each with its own `Idempotency-Key`. The pipeline middleware runs: request id, log, security headers, gzip.
 2. **The gate.** `web.Rbac#gate` looks up `POST /api/holds` in `web.Permissions` (signed-in users), Jolt's JWT middleware verifies the token and sets the principal.
 3. **Per-user limit.** `web.HttpPipeline#holdLimit` counts this user's holds in the minute (20 allowed).
 4. **Idempotency claim.** `web.Idempotent#required` calls `adapters.db.SqlIdempotency#begin`, which in its own short `BEGIN IMMEDIATE` transaction inserts a claim for `(u:<id>, key)`. Ada's and Ben's keys differ, so both start. (A retry of Ada's own request with her key would now be in flight (409) or replayed from the stored response.)

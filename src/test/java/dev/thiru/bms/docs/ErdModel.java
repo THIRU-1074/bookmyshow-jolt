@@ -20,18 +20,18 @@ import java.util.regex.Pattern;
  * block of docs/ERD.md, plus the comparison between the two.
  *
  * <p>What the diagram encodes, and what the guard therefore checks: every table; every column with
- * its declared type; the PK, FK and UK markers; a {@code "nullable"} comment on every nullable
- * non-key column; one {@code %% unique table (a, b)} comment line per multi-column UNIQUE index
- * (Mermaid has no syntax for a column group); and one relationship per foreign key with its
- * cardinality, a non-empty verb label, and the word "cascade" in the label for ON DELETE CASCADE.
- * CHECK constraints, defaults, ordinary indexes and the prose are documentation only, because
- * SQLite does not expose CHECK clauses in a parseable form.
+ * its declared type without a length such as {@code (40)}; the PK, FK and UK markers; a {@code
+ * "nullable"} comment on every nullable non-key column; one {@code %% unique table (a, b)} comment
+ * line per multi-column UNIQUE index (Mermaid has no syntax for a column group); and one
+ * relationship per foreign key with its cardinality, a non-empty verb label, and the word "cascade"
+ * in the label for ON DELETE CASCADE. CHECK constraints, defaults, ordinary indexes and the prose
+ * are documentation only, because SQLite does not expose CHECK clauses in a parseable form.
  */
 final class ErdModel {
 
     /**
      * Table names (prefix match) the guard does not compare, each with the reason. Everything else
-     * in the schema, including {@code schema_history}, MUST appear in the diagram.
+     * in the schema, including {@code jolt_schema_history}, MUST appear in the diagram.
      */
     static final Map<String, String> IGNORED_PREFIXES =
             Map.of(
@@ -124,7 +124,7 @@ final class ErdModel {
                 info.add(
                         new Info(
                                 rs.getString("name"),
-                                rs.getString("type").toUpperCase(),
+                                rs.getString("type").toUpperCase().replaceAll("\\(.*\\)", ""),
                                 rs.getInt("notnull") == 1,
                                 rs.getInt("pk") > 0));
             }

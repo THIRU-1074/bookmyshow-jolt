@@ -29,8 +29,11 @@ import java.util.concurrent.TimeUnit;
  * based. Each message carries the hub's event id, which increases in publish order. Replay is off:
  * every connect starts with a full snapshot (SPEC 7), so events from before it add nothing.
  *
- * <p>TODO(jolt#83): serve with {@code hub.sse} and drop the stream tracking once Hub can end a
- * topic's subscribers and send a first event.
+ * <p>TODO(jolt#83): serve with {@code hub.sse} and drop the stream tracking. Jolt 0.6.0 adds {@code
+ * close}, {@code closeAll} and an initial {@code SseEvent}, but {@code hub.sse} still sends no
+ * {@code retry:} field, keeps a quiet stream alive with a comment instead of SPEC 7's {@code
+ * heartbeat} event, and cannot end a stream when its show starts or is cancelled; and closing a hub
+ * subscription does not tell its sink, so a pull-based poller can only be woken by tracking it.
  */
 public final class LiveSeatHub implements LiveSeats, SeatEvents {
 

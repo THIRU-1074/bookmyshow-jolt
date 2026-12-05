@@ -40,7 +40,7 @@ class ErdDriftTest {
     @BeforeAll
     static void migrate() throws SQLException {
         String url = Sqlite.jdbcUrl(dir.resolve("erd.db"));
-        SchemaRunner.migrate(url, java.time.Clock.systemUTC());
+        SchemaRunner.migrate(url);
         try (Connection c = Sqlite.connect(url)) {
             schema = ErdModel.fromSchema(c);
         }
@@ -79,7 +79,9 @@ class ErdDriftTest {
         assertEquals(java.util.Set.of("sqlite_"), ErdModel.IGNORED_PREFIXES.keySet());
         assertEquals(
                 java.util.Set.of("view", "shadow", "virtual"), ErdModel.IGNORED_TYPES.keySet());
-        assertTrue(schema.tables.containsKey("schema_history"), "schema_history must be covered");
+        assertTrue(
+                schema.tables.containsKey("jolt_schema_history"),
+                "jolt_schema_history must be covered");
         assertTrue(schema.tables.keySet().stream().noneMatch(t -> t.startsWith("sqlite_")));
     }
 

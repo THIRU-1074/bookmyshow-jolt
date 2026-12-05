@@ -5,7 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.thiru.bms.testing.SliceKit;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -92,6 +98,43 @@ class OpsApiTest {
                         .jsonEquals("code", "INTERNAL")
                         .jsonEquals("requestId", "r-500");
         assertFalse(res.text().contains("hunter2"));
+    }
+
+    @Test
+    void onlyMappedServerErrorsAreLoggedAtWarning() {
+        Logger jolt = Logger.getLogger("in.jolt");
+        List<String> warnings = new CopyOnWriteArrayList<>();
+        Handler handler =
+                new Handler() {
+                    @Override
+                    public void publish(LogRecord record) {
+                        if (record.getLevel().intValue() >= Level.WARNING.intValue()) {
+                            warnings.add(record.getMessage());
+                        }
+                    }
+
+                    @Override
+                    public void flush() {}
+
+                    @Override
+                    public void close() {}
+                };
+        jolt.addHandler(handler);
+        try {
+            kit.app()
+                    .get(
+                            "/boom",
+                            (req, res) -> {
+                                throw new IllegalStateException("boom");
+                            });
+            kit.http().get("/api/movies/999").expect(404);
+            kit.http().get("/api/movies?size=0").expect(422);
+            assertEquals(List.of(), warnings);
+            kit.http().get("/boom").expect(500);
+            assertEquals(List.of("Mapped exception on GET /boom"), warnings);
+        } finally {
+            jolt.removeHandler(handler);
+        }
     }
 
     @Test

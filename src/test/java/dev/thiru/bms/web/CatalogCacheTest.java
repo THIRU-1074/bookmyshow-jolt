@@ -134,6 +134,22 @@ class CatalogCacheTest {
     }
 
     @Test
+    void eachQueryStringHasItsOwnEntry() {
+        int one =
+                ((List<?>) kit.http().get("/api/movies?size=1").expect(200).jsonField("items"))
+                        .size();
+        int two =
+                ((List<?>) kit.http().get("/api/movies?size=2").expect(200).jsonField("items"))
+                        .size();
+        assertEquals(1, one);
+        assertEquals(2, two);
+        assertEquals(
+                1,
+                ((List<?>) kit.http().get("/api/movies?size=1").expect(200).jsonField("items"))
+                        .size());
+    }
+
+    @Test
     void failedReadsAreNotCached() {
         kit.http().get("/api/movies/1/shows").expect(422);
         kit.http().get("/api/movies?size=0").expect(422);
