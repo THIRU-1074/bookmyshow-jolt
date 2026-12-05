@@ -19,6 +19,7 @@ import dev.thiru.bms.ports.RefreshTokenStore;
 import dev.thiru.bms.ports.SeatEvents;
 import in.jolt.ActionStore;
 import in.jolt.App;
+import in.jolt.HealthReport;
 import in.jolt.IdempotencyStore;
 import in.jolt.JsonMapper;
 import in.jolt.Middleware;
@@ -209,16 +210,16 @@ public final class WebModules {
         pipeline.module(
                 new OwnerRoutes(
                         deps.db(), deps.clock(), deps.gateway(), deps.publisher(), idempotent));
-        // The same check feeds /_jolt/health; /api/health keeps its own JSON shape for Render.
-        // TODO(jolt#84): run the registered checks for /api/health once Jolt exposes them.
+        // The same checks feed /_jolt/health; /api/health keeps its own JSON shape for Render.
         app.health("db", () -> deps.dbUp().getAsBoolean());
         app.get(
                 "/api/health",
                 (req, res) -> {
-                    boolean up = deps.dbUp().getAsBoolean();
-                    res.status(up ? 200 : 503)
+                    HealthReport report = app.healthReport();
+                    String db = report.checks().get("db") ? "UP" : "DOWN";
+                    res.status(report.up() ? 200 : 503)
                             .noStore()
-                            .json(Map.of("status", up ? "UP" : "DOWN", "db", up ? "UP" : "DOWN"));
+                            .json(Map.of("status", report.status(), "db", db));
                 });
     }
 }

@@ -25,7 +25,7 @@ class SchemaTest {
     @BeforeEach
     void open() {
         String url = Sqlite.jdbcUrl(dir.resolve("bms.db"));
-        SchemaRunner.migrate(url, java.time.Clock.systemUTC());
+        SchemaRunner.migrate(url);
         db = Sqlite.open(url);
         // Fixture ids start at 9000 so they never collide with seed rows.
         db.update("INSERT INTO app_user VALUES (9000, 'u@example.test', 'x', 'U', 'AUDIENCE', 0)");
@@ -53,7 +53,7 @@ class SchemaTest {
     void migrationsAreRecorded() {
         assertEquals(
                 1,
-                db.queryOne("SELECT min(version) FROM schema_history", r -> r.getInt(1))
+                db.queryOne("SELECT min(version) FROM jolt_schema_history", r -> r.getInt(1))
                         .orElseThrow());
     }
 
@@ -62,7 +62,8 @@ class SchemaTest {
         List<String> loose =
                 db.query(
                         "SELECT name FROM pragma_table_list WHERE schema = 'main'"
-                                + " AND type = 'table' AND strict = 0 AND name NOT LIKE 'sqlite_%'",
+                                + " AND type = 'table' AND strict = 0 AND name NOT LIKE 'sqlite_%'"
+                                + " AND name <> 'jolt_schema_history'",
                         r -> r.getString(1));
         assertEquals(List.of(), loose);
     }
@@ -178,11 +179,9 @@ class SchemaTest {
         try (InputStream in = getClass().getResourceAsStream("/db/migrations/V4__roles.sql")) {
             script = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
+        // The UPDATE is the last statement of the script.
         String rewrite =
-                SchemaRunner.split(script).stream()
-                        .filter(s -> s.startsWith("UPDATE app_user"))
-                        .findFirst()
-                        .orElseThrow();
+                script.substring(script.indexOf("UPDATE app_user"), script.lastIndexOf(';'));
         db.update("INSERT INTO app_user VALUES (9001, 'a@example.test', 'x', 'A', 'USER', 0)");
         db.update(
                 "INSERT INTO app_user VALUES (9002, 'b@example.test', 'x', 'B', 'ADMIN,USER', 0)");

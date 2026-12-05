@@ -89,7 +89,6 @@ public final class HttpPipeline {
                 SecurityHeaders.defaults()
                         .csp(CSP)
                         .hsts(Duration.ofDays(365), req -> "https".equalsIgnoreCase(req.scheme())));
-        app.use(Problems.middleware());
         app.use(Compress.gzip());
 
         Duration minute = Duration.ofMinutes(1);

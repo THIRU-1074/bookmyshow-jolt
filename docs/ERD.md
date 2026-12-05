@@ -61,6 +61,13 @@ erDiagram
         TEXT scope PK
         INTEGER status "nullable"
     }
+    jolt_schema_history {
+        VARCHAR applied_at
+        VARCHAR checksum
+        VARCHAR name
+        BOOLEAN success
+        BIGINT version PK
+    }
     movie {
         TEXT certificate
         TEXT description
@@ -101,12 +108,6 @@ erDiagram
         TEXT hash PK
         TEXT subject
         INTEGER used
-    }
-    schema_history {
-        INTEGER applied_at
-        TEXT checksum
-        TEXT name
-        INTEGER version PK
     }
     screen {
         INTEGER capacity
@@ -215,7 +216,7 @@ Not drawn, because the schema declares no foreign key for them (they are logical
 | Table | Purpose | Key invariants |
 |---|---|---|
 | `idempotency_key` | Stored responses behind Jolt's `Idempotency` middleware: `scope` is Jolt's client scope (`u:<user id>`) and `key` the client's `Idempotency-Key`. A NULL `status` means the request is still running. | Composite PK `(scope, key)`; index `idempotency_key_created (created_at)` for the 24 hour purge. V5 replaced the V3 table (which had `user_id`, `content_type`). |
-| `schema_history` | Created by `SchemaRunner`, not by a migration file: one row per applied migration with its checksum, so an edited migration is detected. | `version` PK. |
+| `jolt_schema_history` | Created by Jolt's `Migrations`, not by a migration file: one row per applied migration with its checksum and `success` flag, so an edited migration is detected. A database the app's former runner migrated also keeps its old `schema_history` table, which is no longer read once Jolt's history exists. | `version` PK. |
 
 ## Tables and kernel entities
 
@@ -232,11 +233,11 @@ Not drawn, because the schema declares no foreign key for them (they are logical
 | `payment` | `payment.Payment` (`PaymentStatus`) |
 | `app_user` | `account.User` (`account.Role`) |
 | `cinema_owner` | `account.CinemaScope` (the cinemas of one owner) |
-| `payment_event`, `refresh_token`, `idempotency_key`, `schema_history` | none: infrastructure rows owned by ports and adapters |
+| `payment_event`, `refresh_token`, `idempotency_key`, `jolt_schema_history` | none: infrastructure rows owned by ports and adapters |
 
 ## How to update this file
 
-Any change to a table, column, constraint, index, migration or kernel entity MUST update this file in the same commit (AGENTS.md rule 10). `ErdDriftTest` (`src/test/java/dev/thiru/bms/docs`) migrates a fresh SQLite database with the real `SchemaRunner` and fails, listing every difference, when the diagram disagrees with it on: a table; a column or its type; PK, FK or UK markers; nullability; a multi-column UNIQUE index; a relationship, its cardinality, its verb label, or the word "cascade" on an ON DELETE CASCADE link.
+Any change to a table, column, constraint, index, migration or kernel entity MUST update this file in the same commit (AGENTS.md rule 10). `ErdDriftTest` (`src/test/java/dev/thiru/bms/docs`) migrates a fresh SQLite database with the real `SchemaRunner` (Jolt's `Migrations`) and fails, listing every difference, when the diagram disagrees with it on: a table; a column or its type; PK, FK or UK markers; nullability; a multi-column UNIQUE index; a relationship, its cardinality, its verb label, or the word "cascade" on an ON DELETE CASCADE link.
 
 1. Write the migration (a new `V<n>__*.sql`; never edit an applied one).
 2. Print the expected listing from the live schema:
@@ -250,4 +251,4 @@ Any change to a table, column, constraint, index, migration or kernel entity MUS
 4. Update the prose: the table sections, the kernel mapping and the invariants. CHECK constraints, partial indexes, defaults and cascade rules are prose only, because SQLite cannot report CHECK clauses in a form the test can parse.
 5. Run `mvn -B verify`; `ErdDriftTest` must be green.
 
-What the test deliberately ignores, each with a reason (`ErdModel.IGNORED_PREFIXES` and `IGNORED_TYPES`): tables named `sqlite_*` (SQLite internals), and views, shadow and virtual tables (none exist; they hold no application data). Everything else, including `schema_history`, must be drawn.
+What the test deliberately ignores, each with a reason (`ErdModel.IGNORED_PREFIXES` and `IGNORED_TYPES`): tables named `sqlite_*` (SQLite internals), and views, shadow and virtual tables (none exist; they hold no application data). Everything else, including `jolt_schema_history`, must be drawn.

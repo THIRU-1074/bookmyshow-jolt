@@ -148,7 +148,7 @@ CREATE TABLE payment_event (event_id TEXT PRIMARY KEY, payment_id TEXT NOT NULL,
   received_at INTEGER NOT NULL) STRICT;
 ```
 
-`V3__idempotency.sql` created the `idempotency_key` table; `V5__idempotency_scope.sql` replaced it: it is now the store behind Jolt's `IdempotencyStore` SPI, `idempotency_key (scope, key, fingerprint, status, headers, body, created_at, PRIMARY KEY (scope, key))`. `scope` is Jolt's client scope `u:<user id>`, `key` the client's `Idempotency-Key`, `fingerprint` Jolt's fingerprint of the request (method, path and body), `status` NULL while the request runs (an unfinished claim older than the 2 minute lease may be reclaimed, section 5.7), and `headers` the replayable response headers as a JSON array of `[name, value]` pairs (`X-Request-Id` is never stored). Rows older than 24 hours are purged. `schema_history (version PK, name, checksum, applied_at)` is not in a migration file: `SchemaRunner` creates it and records each applied migration with a checksum so an edited migration fails startup. The composite primary key `(show_id, seat_id)` of `seat_lock` is the double-booking guard: two holds can never insert the same seat of a show, whatever the application checked first. `V4__roles.sql` rewrites the stored role `USER` to `AUDIENCE` in `app_user.roles` and adds the owner link:
+`V3__idempotency.sql` created the `idempotency_key` table; `V5__idempotency_scope.sql` replaced it: it is now the store behind Jolt's `IdempotencyStore` SPI, `idempotency_key (scope, key, fingerprint, status, headers, body, created_at, PRIMARY KEY (scope, key))`. `scope` is Jolt's client scope `u:<user id>`, `key` the client's `Idempotency-Key`, `fingerprint` Jolt's fingerprint of the request (method, path and body), `status` NULL while the request runs (an unfinished claim older than the 2 minute lease may be reclaimed, section 5.7), and `headers` the replayable response headers as a JSON array of `[name, value]` pairs (`X-Request-Id` is never stored). Rows older than 24 hours are purged. `jolt_schema_history (version PK, name, checksum, success, applied_at)` is not in a migration file: Jolt's `Migrations` creates it and records each applied migration with a checksum so an edited migration fails startup. A database the app's earlier runner migrated keeps its old `schema_history` table; at startup its versions are adopted into Jolt's history (`Migrations.baselineClasspath`) without running their SQL, and the old table is never read again. The composite primary key `(show_id, seat_id)` of `seat_lock` is the double-booking guard: two holds can never insert the same seat of a show, whatever the application checked first. `V4__roles.sql` rewrites the stored role `USER` to `AUDIENCE` in `app_user.roles` and adds the owner link:
 
 ```sql
 CREATE TABLE cinema_owner (cinema_id INTEGER NOT NULL REFERENCES cinema(id) ON DELETE CASCADE,
@@ -309,7 +309,7 @@ Requirements: semantic HTML; every control keyboard reachable; seats are `button
 
 ## 9. Non-functional
 
-- **Middleware order** (as `web.HttpPipeline#install` runs them): `RequestId.middleware()`, `Logger.requests()`, `SecurityHeaders` (CSP, HSTS on HTTPS), `Problems.middleware()` (maps every `ApiException` and `DomainException` to problem+json), `Compress.gzip()`, per-IP rate limits on login, register and refresh, `Csrf.protect()` on `/api/auth`, then on `/api` the RBAC gate (`web.Rbac#gate`: looks the route up in the permission table, runs `jwt.middleware()` for non-public routes and `Auth.requireRole` for admin and owner routes), the admin and owner layers, the catalog cache clearing after successful writes on `/api/admin` and `/api/owner`, and, when `MOCK_GATEWAY=true`, a per-IP limit plus `Csrf.protect()` on POSTs to `/mock-gateway`. Per route, after the gate: the per-user hold limit on `POST /api/holds`, then `Idempotency.keys().required()` (wrapped by `web.Idempotent`) on the POST routes in section 5.
+- **Middleware order** (as `web.HttpPipeline#install` runs them): `RequestId.middleware()`, `Logger.requests()`, `SecurityHeaders` (CSP, HSTS on HTTPS), `Compress.gzip()`, per-IP rate limits on login, register and refresh, `Csrf.protect()` on `/api/auth`, then on `/api` the RBAC gate (`web.Rbac#gate`: looks the route up in the permission table, runs `jwt.middleware()` for non-public routes and `Auth.requireRole` for admin and owner routes), the admin and owner layers, the catalog cache clearing after successful writes on `/api/admin` and `/api/owner`, and, when `MOCK_GATEWAY=true`, a per-IP limit plus `Csrf.protect()` on POSTs to `/mock-gateway`. Per route, after the gate: the per-user hold limit on `POST /api/holds`, then `Idempotency.keys().required()` (wrapped by `web.Idempotent`) on the POST routes in section 5.
 - **Security headers:** `SecurityHeaders.defaults().csp("default-src 'self'; img-src 'self' https: data:; frame-ancestors 'none'; form-action 'self'")`; HSTS only when the request is HTTPS.
 - **CORS:** off (no `Cors` middleware); the UI is same-origin.
 - **Request IDs:** `X-Request-Id` accepted or generated, echoed, and included in logs and in problem bodies as `requestId`.
@@ -368,7 +368,7 @@ These replace line-by-line review; a change is done when all are green in `mvn -
 
 ## 11. Jolt features used
 
-Jolt `v0.4.1` (`jolt.version` in `pom.xml`).
+Jolt `0.6.0` (`jolt.version` in `pom.xml`).
 
 | Requirement | Jolt API |
 |---|---|
@@ -393,16 +393,15 @@ Jolt `v0.4.1` (`jolt.version` in `pom.xml`).
 
 ## 12. Known gaps
 
-Every Jolt gap from #52 to #77 is fixed in v0.4.1 and its workaround removed; `docs/JOLT_GAPS.md` records how each was replaced. What remains is listed there with a reason:
+Every Jolt gap from #52 to #77 is fixed in v0.4.1 and #81 to #87 in v0.6.0, and the workarounds are removed except where listed here; `docs/JOLT_GAPS.md` records how each was replaced. What remains is listed there with a reason:
 
 | Requirement | Jolt | What the app still does |
 |---|---|---|
-| Migrations | `Migrations` (#55) keeps its own history table | `adapters.db.SchemaRunner` stays, so databases it already migrated keep working |
+| Migrations | none since 0.6.0: `Migrations.baseline*` (#86) adopts a database the app's earlier runner migrated | `adapters.db.SchemaRunner` baselines from the old `schema_history` table, then runs `Migrations.runClasspath` |
 | Paging errors | `Page.of` answers 400 without the field and caps `size` | `web.Paging` checks `page` and `size` and answers 422 with `errors.page`/`errors.size` |
-| Idempotency errors | `Idempotency` writes plain-text 400/409/422 and replays the first request's `X-Request-Id` | `web.Idempotent` re-throws them as problem+json `IDEMPOTENCY` and keeps the current request id |
-| Expected errors in the log | mapped non-`HttpException` errors are logged at WARNING with a stack trace | `web.Problems.middleware` turns domain errors into `HttpException`s and logs unexpected ones by class and request id |
-| SSE snapshot and shutdown | `Hub.sse` cannot send a snapshot first; nothing ends a topic's subscribers | `adapters.live.LiveSeatHub` subscribes and the route writes SSE itself; `Main` ends streams before the drain |
-| Health URL | checks run only behind `/_jolt/health` | `GET /api/health` keeps its shape for Render on the same DB check |
+| Idempotency error codes | `Idempotency` refusals (#85) are plain `HttpException`s, which carry no `code` | `web.Idempotent` re-throws a refusal of the key check with `code: IDEMPOTENCY` (SERVICE_UNAVAILABLE for 503) |
+| SSE route | `Hub.sse` (#83) sends no `retry:` field, keeps alive with a comment instead of the `heartbeat` event, cannot end a stream at show start, and a hub-side close does not wake a pull-based subscriber | `adapters.live.LiveSeatHub` subscribes and the route writes SSE itself; `app.onDraining` ends the streams before the drain |
+| Health URL | none: `app.healthReport()` (#84) runs the registered checks | `GET /api/health` keeps its `{status, db}` shape for Render, built from the report |
 | UI from the jar | `Static.classpath` exists | the React build is served from `STATIC_DIR` (`web/dist`, `/app/static` in Docker) because Node builds it outside Maven; only the views use the class path |
 | Webhook signing for the mock gateway | verification only | `adapters.payment.WebhookSigner` |
 

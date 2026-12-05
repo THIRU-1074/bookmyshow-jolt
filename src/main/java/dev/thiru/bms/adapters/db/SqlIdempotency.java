@@ -24,13 +24,6 @@ import java.util.Optional;
 public final class SqlIdempotency implements IdempotencyStore {
 
     /**
-     * Not replayed: a replay must echo its own request id, not the first request's. RequestId sets
-     * it before the handler runs, so Jolt's snapshot of the response would otherwise keep it.
-     */
-    // TODO(jolt#85): drop once Jolt's replay keeps the current request id.
-    private static final String REQUEST_ID = "X-Request-Id";
-
-    /**
      * How long an unfinished claim blocks its key. Keyed requests are short (the busy timeout is 5
      * s, the mock gateway answers in microseconds), so two minutes is far past the longest
      * legitimate request and still frees a crashed client's retry quickly. Too short a lease would
@@ -110,9 +103,7 @@ public final class SqlIdempotency implements IdempotencyStore {
     public void complete(Key key, Stored response) {
         List<Object> pairs = new ArrayList<>();
         for (Map.Entry<String, String> h : response.headers()) {
-            if (!h.getKey().equalsIgnoreCase(REQUEST_ID)) {
-                pairs.add(List.of(h.getKey(), h.getValue()));
-            }
+            pairs.add(List.of(h.getKey(), h.getValue()));
         }
         db.update(
                 "UPDATE idempotency_key SET status = ?, headers = ?, body = ?"

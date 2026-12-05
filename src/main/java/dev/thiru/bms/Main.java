@@ -62,14 +62,12 @@ public final class Main {
     public static final class Booted implements AutoCloseable {
         private final App app;
         private final Db db;
-        private final LiveSeatHub live;
         private volatile Server server;
         private boolean closed;
 
-        private Booted(App app, Db db, LiveSeatHub live) {
+        private Booted(App app, Db db) {
             this.app = app;
             this.db = db;
-            this.live = live;
         }
 
         public App app() {
@@ -82,8 +80,8 @@ public final class Main {
         }
 
         /**
-         * Ends live streams, then closes the server: it drains requests and runs the stop hooks,
-         * which stop the sweeper and close the pool. Never listened: closes the pool directly.
+         * Closes the server: it ends live streams, drains requests and runs the stop hooks, which
+         * stop the sweeper and close the pool. Never listened: closes the pool directly.
          */
         @Override
         public synchronized void close() {
@@ -91,10 +89,6 @@ public final class Main {
                 return;
             }
             closed = true;
-            // TODO(jolt#82): move to a pre-drain hook once Jolt has one.
-            // Open SSE streams would otherwise hold the drain for its full grace period; Jolt's
-            // stop hooks only run after the drain.
-            live.closeAll();
             Server s = server;
             if (s != null) {
                 s.close();
@@ -126,7 +120,7 @@ public final class Main {
 
         String url = Sqlite.withPragmas(config.dbUrl());
         createParent(config.sqliteFile());
-        java.util.List<Integer> applied = SchemaRunner.migrate(url, clock);
+        java.util.List<Integer> applied = SchemaRunner.migrate(url);
         LOG.log(Level.INFO, "Migrations applied: " + applied);
         Db db = Sqlite.open(url, DB_POOL, Duration.ofSeconds(10));
         try {
@@ -177,6 +171,8 @@ public final class Main {
             app.use(ProxyDiagnostics.firstRequest(line -> LOG.log(Level.INFO, line)));
             // Stop hooks run in reverse: the sweeper stops before the pool closes.
             app.onStop(db::close);
+            // Open SSE streams would otherwise hold the drain for its full grace period.
+            app.onDraining(live::closeAll);
             live.metrics(app.metrics());
             scheduleSweep(app, config, clock, sliceDb, live, refreshTokens, idempotency);
             // Registers the SPEC 9 middleware chain first, then every API route.
@@ -189,7 +185,7 @@ public final class Main {
                 app.exposeAgentMap("BookMyShow Jolt API");
             }
             serveStatic(app, staticDir);
-            return new Booted(app, db, live);
+            return new Booted(app, db);
         } catch (RuntimeException | Error e) {
             db.close();
             throw e;
